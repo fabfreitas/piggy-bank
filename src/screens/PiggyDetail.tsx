@@ -1,0 +1,168 @@
+import {
+  Archive, ArchiveRestore, ArrowLeft, ArrowLeftRight, Copy, Minus, PenLine, Plus, RotateCcw, ShoppingBag, Users,
+} from 'lucide-react';
+import { percentText } from '../../shared/money.ts';
+import { ACCESS_LEVELS, atLeast } from '../../shared/permissions.ts';
+import { CATEGORIES, PRIORITIES, type LedgerEntry, type Piggy } from '../../shared/types.ts';
+import { ActionButton } from '../components/actions.tsx';
+import { Activity } from '../components/cards.tsx';
+import { StepChart } from '../components/charts.tsx';
+import {
+  Avatar, CompletedBadge, Empty, Glyph, OwnershipBadge, PaceBadge, PageHeader, Panel, PIGGY_GLYPHS, Progress,
+} from '../components/ui.tsx';
+import { useApp, useFormat } from '../lib/app.tsx';
+import { Link } from '../lib/router.tsx';
+import { LAST_LIST } from '../lib/stored.ts';
+
+function balanceHistory(piggy: Piggy, entries: LedgerEntry[]) {
+  const days = new Map<string, number>();
+  for (const e of [...entries].reverse()) {
+    const mine = e.piggyId === piggy.id ? e.balanceMinor : e.counterPiggyId === piggy.id ? e.counterBalanceMinor : null;
+    if (mine !== null) days.set(e.effectiveDate, mine);
+  }
+  return [...days];
+}
+
+export function PiggyDetail({ id }: { id: string }) {
+  const { snap, command, toast } = useApp();
+  const { money, date } = useFormat();
+  const list = sessionStorage.getItem(LAST_LIST) ?? '/piggy-banks';
+  const piggy = snap.piggies.find((p) => p.id === id);
+  if (!piggy) {
+    return (
+      <div className="panel">
+        <Empty title="Cofrinho não encontrado" detail="Ele não está neste espaço, ou você não tem acesso.">
+          <Link to="/piggy-banks" className="btn">Ver cofrinhos</Link>
+        </Empty>
+      </div>
+    );
+  }
+  const entries = snap.ledger.filter((e) => e.piggyId === id || e.counterPiggyId === id);
+  const history = balanceHistory(piggy, entries);
+  const today = snap.me.today;
+  if (history.length && history[history.length - 1]![0] < today) history.push([today, piggy.balanceMinor]);
+  const active = piggy.status === 'active';
+  const contribute = active && atLeast(piggy.myAccess, 'contribute');
+  const manage = atLeast(piggy.myAccess, 'manage');
+  const spend = contribute && piggy.balanceMinor > 0 && snap.me.permissions.includes('updateGlobal');
+  const duplicate = snap.me.permissions.includes('createPersonal') || snap.me.permissions.includes('createShared');
+  const { goal, plan } = piggy;
+  const remaining = piggy.targetMinor === null ? null : Math.max(piggy.targetMinor - goal.savedMinor, 0);
+  const run = (type: string, done: string) => command(type, { piggyId: id }, done).catch((e) => toast(e.message));
+
+  const facts: [string, string][] = [
+    ['Categoria', CATEGORIES[piggy.category]],
+    ['Prioridade', PRIORITIES[piggy.priority]],
+    ['Situação', !active ? 'Arquivado' : goal.completed ? 'Concluído' : 'Ativo'],
+    ['Criado em', date(piggy.createdAt)],
+    ['Criado por', piggy.ownerName],
+    ['Data da meta', piggy.targetDate ? date(piggy.targetDate) : 'Sem data'],
+    ['Contribuição mensal', plan.monthlyMinor === null ? 'Não definida' : money(plan.monthlyMinor)],
+  ];
+  if (goal.spentMinor > 0) facts.push(['Gasto nesta meta', money(goal.spentMinor)]);
+
+  return (
+    <>
+      <Link to={list} className="back"><ArrowLeft aria-hidden="true" />{list === '/shared' ? 'Cofrinhos compartilhados' : 'Cofrinhos'}</Link>
+      <PageHeader title={piggy.name} intro={piggy.description || undefined}>
+        {contribute && (
+          <>
+            <ActionButton action={{ type: 'allocate', piggyId: id }} primary><Plus aria-hidden="true" />Adicionar</ActionButton>
+            {spend && <ActionButton action={{ type: 'spend', piggyId: id }}><ShoppingBag aria-hidden="true" />Gastar</ActionButton>}
+            <ActionButton action={{ type: 'withdraw', piggyId: id }}><Minus aria-hidden="true" />Retirar</ActionButton>
+            <ActionButton action={{ type: 'transfer', fromId: id }}><ArrowLeftRight aria-hidden="true" />Transferir</ActionButton>
+          </>
+        )}
+      </PageHeader>
+
+      <div className="columns">
+        <section className="panel span-5 hero-card" aria-label="Valor atual">
+          <div className="hero-card__top">
+            <Glyph icon={PIGGY_GLYPHS[piggy.icon]} size="lg" />
+            <div className="piggy-card__pace">
+              {goal.completed && <CompletedBadge />}
+              <PaceBadge goal={goal} />
+              <OwnershipBadge ownership={piggy.ownership} />
+            </div>
+          </div>
+          <p className="hero-card__amount">{money(piggy.balanceMinor)}</p>
+          {goal.spentMinor > 0 && <p className="muted">{money(goal.spentMinor)} gasto nesta meta</p>}
+          {piggy.targetMinor !== null ? (
+            <>
+              <Progress value={goal.savedMinor} target={piggy.targetMinor} label={`Progresso de ${piggy.name}`} />
+              <p><strong>{percentText(goal.savedMinor, piggy.targetMinor)}</strong> de {money(piggy.targetMinor)}</p>
+            </>
+          ) : !goal.completed && <p className="muted">Sem meta definida.</p>}
+          {goal.completed ? (
+            <p className="muted">
+              Meta concluída.{piggy.balanceMinor > 0 && goal.spentMinor > 0 && ` Ainda há ${money(piggy.balanceMinor)} no cofrinho.`}
+            </p>
+          ) : remaining !== null && (
+            <p className="muted">
+              Faltam {money(remaining)}.
+              {goal.overdue && ' A data da meta já passou.'}
+              {goal.monthlyNeededMinor !== null && ` Para chegar no prazo são ${money(goal.monthlyNeededMinor)} por mês.`}
+              {goal.pace && goal.pace !== 'new' && ` Média recente: ${money(goal.recentMonthlyMinor)} por mês.`}
+            </p>
+          )}
+          {plan.dueMinor > 0 && (
+            <p>
+              <strong>Faltam {money(plan.dueMinor)} do plano deste mês.</strong>{' '}
+              <Link to="/plan">Ver o plano mensal</Link>
+            </p>
+          )}
+          {(manage || duplicate) && !snap.me.readOnly && (
+            <div className="btn-row">
+              {manage && <ActionButton action={{ type: 'piggy-edit', piggyId: id }} small><PenLine aria-hidden="true" />Editar</ActionButton>}
+              {duplicate && <ActionButton action={{ type: 'piggy-duplicate', piggyId: id }} small><Copy aria-hidden="true" />Duplicar</ActionButton>}
+              {manage && active && goal.markedComplete && (
+                <button type="button" className="btn btn--sm" onClick={() => run('piggy.reopen', `${piggy.name}: meta reaberta`)}>
+                  <RotateCcw aria-hidden="true" />Reabrir meta
+                </button>
+              )}
+              {manage && (active ? (
+                <ActionButton action={{ type: 'archive', piggyId: id }} small><Archive aria-hidden="true" />Arquivar</ActionButton>
+              ) : (
+                <button type="button" className="btn btn--sm" onClick={() => run('piggy.restore', `${piggy.name}: cofrinho reativado`)}>
+                  <ArchiveRestore aria-hidden="true" />Reativar
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <Panel title="Saldo ao longo do tempo" className="span-7">
+          {history.length ? (
+            <StepChart label={`Saldo de ${piggy.name} ao longo do tempo`} dates={history.map(([d]) => d)}
+              series={[{ key: 'balance', label: 'Alocado', tone: 'allocated', values: history.map(([, v]) => v) }]} />
+          ) : <p className="muted">Nenhum dinheiro foi adicionado ainda.</p>}
+        </Panel>
+      </div>
+
+      <div className="columns">
+        <Panel title="Histórico" className="span-7">
+          <Activity entries={entries} />
+        </Panel>
+        <div className="span-5 stack">
+          <Panel title="Detalhes">
+            <dl className="facts">
+              {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+            </dl>
+          </Panel>
+          <Panel title="Membros" action={manage && piggy.ownership === 'shared'
+            ? <ActionButton action={{ type: 'access', piggyId: id }} small><Users aria-hidden="true" />Editar membros</ActionButton> : null}>
+            <ul className="people">
+              {piggy.members.map((m) => (
+                <li key={m.userId}>
+                  <Avatar name={m.name} />
+                  <div><strong>{m.name}</strong><small>{ACCESS_LEVELS[m.level]}</small></div>
+                </li>
+              ))}
+            </ul>
+            {piggy.ownership === 'personal' && <p className="muted small">Só {piggy.ownerName} pode abrir este cofrinho.</p>}
+          </Panel>
+        </div>
+      </div>
+    </>
+  );
+}

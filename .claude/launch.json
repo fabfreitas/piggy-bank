@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "piggy-bank", "runtimeExecutable": "node", "runtimeArgs": ["server/index.ts"], "port": 8787 },
+    { "name": "piggy-bank-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173 }
+  ]
+}

@@ -1,0 +1,277 @@
+import type { Goal } from './goal.ts';
+import type { Currency } from './money.ts';
+import type { PlanState } from './plan.ts';
+
+export const SOURCE_TYPES = {
+  bank: 'Conta bancária',
+  digital_bank: 'Banco digital',
+  cash: 'Dinheiro em espécie',
+  crypto: 'Criptomoeda',
+  investment: 'Investimento',
+  savings: 'Poupança',
+  other: 'Outro',
+} as const;
+export type SourceType = keyof typeof SOURCE_TYPES;
+
+export const CATEGORIES = {
+  emergency: 'Emergência',
+  transport: 'Transporte',
+  travel: 'Viagem',
+  home: 'Casa',
+  education: 'Educação',
+  retirement: 'Aposentadoria',
+  seasonal: 'Datas especiais',
+  general: 'Reserva geral',
+  other: 'Outra',
+} as const;
+export type Category = keyof typeof CATEGORIES;
+
+export const PIGGY_ICONS = [
+  'piggy-bank', 'shield', 'car', 'plane', 'house', 'graduation-cap', 'armchair',
+  'gift', 'hammer', 'heart-pulse', 'bike', 'laptop', 'paw-print', 'baby', 'umbrella', 'wallet',
+] as const;
+export type PiggyIcon = (typeof PIGGY_ICONS)[number];
+export const ICON_LABELS: Record<PiggyIcon, string> = {
+  'piggy-bank': 'Cofrinho', shield: 'Escudo', car: 'Carro', plane: 'Avião', house: 'Casa', 'graduation-cap': 'Formatura',
+  armchair: 'Poltrona', gift: 'Presente', hammer: 'Martelo', 'heart-pulse': 'Saúde', bike: 'Bicicleta', laptop: 'Computador',
+  'paw-print': 'Animal de estimação', baby: 'Bebê', umbrella: 'Guarda-chuva', wallet: 'Carteira',
+};
+
+export const PRIORITIES = { high: 'Alta', medium: 'Média', low: 'Baixa' } as const;
+export type Priority = keyof typeof PRIORITIES;
+
+export const LOCALES = {
+  'pt-BR': 'Brasil: € 1.234,50',
+  'pt-PT': 'Portugal: 1 234,50 €',
+} as const;
+export type Locale = keyof typeof LOCALES;
+
+export type SystemRole = 'user' | 'admin';
+export type SpaceKind = 'personal' | 'household';
+export type MemberRole = 'owner' | 'member' | 'viewer';
+export type Ownership = 'personal' | 'shared';
+export type AccessLevel = 'view' | 'contribute' | 'manage';
+export type Status = 'active' | 'archived';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  systemRole: SystemRole;
+  locale: Locale;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface SpaceRef {
+  id: string;
+  name: string;
+  kind: SpaceKind;
+  currency: Currency;
+  role: MemberRole;
+}
+
+export interface Member {
+  userId: string;
+  name: string;
+  email: string;
+  role: MemberRole;
+  permissions: Permission[];
+  active: boolean;
+}
+
+export type Permission =
+  | 'viewSources'
+  | 'manageSources'
+  | 'createPersonal'
+  | 'createShared'
+  | 'updateGlobal'
+  | 'manageMembers';
+
+export interface PiggyMember {
+  userId: string;
+  name: string;
+  level: AccessLevel;
+}
+
+export interface Piggy {
+  id: string;
+  name: string;
+  description: string;
+  icon: PiggyIcon;
+  category: Category;
+  priority: Priority;
+  ownership: Ownership;
+  ownerId: string;
+  ownerName: string;
+  targetMinor: number | null;
+  targetDate: string | null;
+  status: Status;
+  createdAt: string;
+  lastActivityAt: string;
+  balanceMinor: number;
+  myAccess: AccessLevel;
+  members: PiggyMember[];
+  goal: Goal;
+  plan: PlanState;
+}
+
+export interface BalancePoint {
+  date: string;
+  balanceMinor: number;
+}
+
+export interface Source {
+  id: string;
+  name: string;
+  institution: string;
+  type: SourceType;
+  currency: Currency;
+  description: string;
+  notes: string;
+  status: Status;
+  visibility: Ownership;
+  ownerId: string;
+  ownerName: string;
+  balanceMinor: number;
+  updatedOn: string;
+  canManage: boolean;
+  history: BalancePoint[];
+}
+
+export type LedgerKind =
+  | 'global.set'
+  | 'piggy.created'
+  | 'piggy.updated'
+  | 'piggy.access'
+  | 'piggy.archived'
+  | 'piggy.restored'
+  | 'piggy.allocate'
+  | 'piggy.withdraw'
+  | 'piggy.transfer'
+  /** Money that left the accounts and counts toward the goal. */
+  | 'piggy.spend'
+  /** Money that left the accounts and has to be saved again. */
+  | 'piggy.draw'
+  | 'piggy.completed'
+  | 'piggy.reopened'
+  | 'source.created'
+  | 'source.updated'
+  | 'source.balance'
+  | 'source.archived'
+  | 'source.restored'
+  | 'space.created'
+  | 'space.updated'
+  | 'member.added'
+  | 'member.updated'
+  | 'member.removed';
+
+export interface LedgerEntry {
+  seq: number;
+  kind: LedgerKind;
+  piggyId: string | null;
+  piggyName: string | null;
+  counterPiggyId: string | null;
+  counterPiggyName: string | null;
+  sourceId: string | null;
+  sourceName: string | null;
+  amountMinor: number | null;
+  balanceMinor: number | null;
+  counterBalanceMinor: number | null;
+  currency: Currency;
+  note: string;
+  effectiveDate: string;
+  createdAt: string;
+  actorId: string;
+  actorName: string;
+  /** Field changes, as "field: old to new". */
+  changes: string[];
+}
+
+export interface Notice {
+  id: string;
+  tone: 'critical' | 'warning' | 'good' | 'info';
+  title: string;
+  detail: string;
+  href: string;
+}
+
+export interface Summary {
+  globalMinor: number | null;
+  globalDate: string | null;
+  allocatedMinor: number;
+  /** Part of "allocated" that sits in piggy banks this viewer may not open. */
+  hiddenAllocatedMinor: number;
+  availableMinor: number;
+  /** Visible, active sources in the space currency. */
+  sourcesMinor: number;
+  sourceCount: number;
+  otherCurrencies: { currency: Currency; totalMinor: number; count: number }[];
+}
+
+export interface TrendPoint {
+  date: string;
+  globalMinor: number;
+  allocatedMinor: number;
+}
+
+export interface Snapshot {
+  space: { id: string; name: string; kind: SpaceKind; currency: Currency; currencyLocked: boolean };
+  me: { userId: string; role: MemberRole; permissions: Permission[]; readOnly: boolean; today: string };
+  summary: Summary;
+  members: Member[];
+  piggies: Piggy[];
+  sources: Source[];
+  ledger: LedgerEntry[];
+  trend: TrendPoint[];
+  notices: Notice[];
+  unreadCount: number;
+  latestSeq: number;
+}
+
+export interface SupportGrant {
+  id: string;
+  spaceId: string;
+  spaceName: string;
+  grantedBy: string;
+  expiresAt: string;
+}
+
+export interface Session {
+  needsSetup: boolean;
+  user: User | null;
+  spaces: SpaceRef[];
+  grants: SupportGrant[];
+  settings: SystemSettings;
+}
+
+export interface SystemSettings {
+  allowSupportAccess: boolean;
+  staleSourceDays: number;
+  sessionDays: number;
+}
+
+export interface AuditEntry {
+  seq: number;
+  at: string;
+  actorName: string;
+  action: string;
+  detail: string;
+}
+
+export interface AdminOverview {
+  users: (User & { spaceCount: number; lastSignIn: string | null })[];
+  spaces: { id: string; name: string; kind: SpaceKind; currency: Currency; members: Member[] }[];
+  sharedPiggies: {
+    id: string;
+    name: string;
+    spaceId: string;
+    spaceName: string;
+    status: Status;
+    members: PiggyMember[];
+  }[];
+  totals: { users: number; activeUsers: number; spaces: number; piggies: number; sources: number; ledgerEntries: number };
+  audit: AuditEntry[];
+  settings: SystemSettings;
+  grants: SupportGrant[];
+}

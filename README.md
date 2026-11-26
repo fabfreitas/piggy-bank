@@ -1,0 +1,141 @@
+# Piggy Bank
+
+Savings goals for one person or a household: the global balance, what is allocated to piggy banks, what is
+still available, and where the money is actually kept.
+
+The interface and its messages are in Brazilian Portuguese. Amounts are in euros by default.
+
+## Run it
+
+Needs Node 24 or newer (built and tested on Node 26). The server uses Node's own SQLite.
+
+```bash
+npm install
+```
+
+Optional demo data (only on an empty database):
+
+```bash
+npm run seed
+```
+
+Development, at http://127.0.0.1:5173:
+
+```bash
+npm run dev
+```
+
+Built app, at http://127.0.0.1:8787:
+
+```bash
+npm run build && npm start
+```
+
+Checks:
+
+```bash
+npm run typecheck && npm test
+```
+
+Without demo data, the first visit asks you to create the first administrator.
+
+### Upgrading
+
+The first start on a database from the earlier English version adds the monthly plan column, switches number
+formats to Portuguese and renames personal spaces to "Pessoal". A copy of the database is saved beside it
+first, as `piggy-bank.db.antes-da-versao-1.bak`. Names, notes and history already recorded stay as they
+were written.
+
+### Demo accounts
+
+`npm run seed` makes up four logins and one password, and saves them in `data/contas-demonstracao.txt`:
+a household owner (who also has a personal space), a member, a read-only viewer and an administrator.
+Never seed a real installation.
+
+To start over, stop the server, delete the `data` folder and seed again.
+
+## Keeping secrets out of Git
+
+No user account, email address or password belongs in the repository. The database, the demo logins and
+local environment files are ignored by `.gitignore`; tests make up their own credentials while running.
+
+## Layout
+
+| Path | Holds |
+| --- | --- |
+| `shared/` | Money, goal, plan and permission rules, used by server and browser |
+| `server/ledger.ts` | Balance calculations and the one way of writing to the ledger |
+| `server/commands.ts` | Every change a user can make, with its checks |
+| `server/access.ts`, `server/snapshot.ts` | Who may see and do what |
+| `server/admin.ts` | Administration |
+| `src/` | React interface |
+| `tests/` | Money, financial rules, access control and web server tests |
+
+## Financial rules
+
+- Amounts are integers in minor units (cents). Typed text is parsed without floating point.
+- Balances are never stored as editable fields. They are derived from an append-only ledger; the database
+  refuses to update or delete ledger and audit rows.
+- Available = global balance − allocated. Transfers leave the allocated total unchanged.
+- An allocation above the available balance is refused. Someone allowed to update the global balance may
+  confirm the exact shortfall with a reason, which records both changes together.
+- A global balance lower than the allocated total needs a confirmation and a reason. It then shows as a
+  warning everywhere, and nothing more can be allocated until the gap is closed.
+- Financial sources never change the global balance. Other currencies are totalled apart; there is no
+  exchange-rate conversion.
+- Archiving a piggy bank first returns its money to the available balance, as a ledger entry.
+- **Spend** records money that has been paid out: the piggy bank and the global balance fall by the same
+  amount in one step, so the available balance does not move. It needs a reason, access to the piggy bank
+  and permission to update the global balance. It does not change any source.
+- A repeated submission of the same form is applied once.
+
+## Goals
+
+- Progress is the money in a piggy bank plus what was spent on the goal. Spending marked "to be saved
+  again" (preselected for emergency funds) takes progress down.
+- A goal is completed when progress reaches the target, or when someone says so while spending. The
+  second kind can be reopened.
+- Pace needs a target and a date. The monthly amount needed is what is missing divided by the calendar
+  months left. "On track" means the average monthly change over the last 90 days (or the piggy bank's
+  age, if shorter) is at least that. Past the date it is "Behind". Piggy banks under 30 days old are not judged.
+
+## Monthly plan
+
+- A piggy bank may have a monthly amount. What is missing this month is that amount less what was added in
+  the calendar month (additions and transfers in, less removals and transfers out), never more than the target lacks.
+- People who may add money get an in-app reminder. There is no email or push notification.
+- The suggested distribution fills higher priorities first, then nearer target dates, up to the available
+  balance. Nothing moves until it is confirmed, and a confirmed distribution is applied whole or not at all.
+
+## Everyday use
+
+- List filters are remembered in the browser tab for each space and cleared on sign-out.
+- **Duplicar** copies a piggy bank's details for its next cycle, a year on, without money or history.
+- Changing screens is animated with the browser's View Transitions, with a plain fade where those are missing
+  and no animation when the system asks for reduced motion (`src/lib/transition.ts`, `src/styles/motion.css`).
+
+## Access
+
+- Permissions are enforced on the server. Private items are not sent to other people's browsers.
+- A personal piggy bank is visible to its owner only. In a household, others see the combined amount of
+  private allocations (needed for a correct available balance), never names or history. With only one
+  private piggy bank, that total equals its amount. Spending from a private piggy bank shows to others as
+  a lower global balance, without its name or reason.
+- Space roles: owner, member, viewer, with per-member permissions. Shared piggy banks have their own
+  member list (view, add and remove money, manage).
+- Administrators manage accounts, permissions, shared piggy bank access and system settings. They see no
+  amounts and cannot give themselves access. A space owner can open read access for 1, 7 or 30 days;
+  each visit is logged.
+- Passwords are hashed with scrypt; sessions use an HttpOnly, SameSite=Strict cookie.
+
+## Not included
+
+- Self sign-up, password reset and email. An administrator sets a first password, so they know it until
+  the person changes it.
+- Bank, exchange or market-price connections. Balances are entered by hand.
+- A way to release money held in a deactivated person's personal piggy banks; reactivate the account.
+- Pagination of the ledger on the server: a space's whole history is loaded at once.
+- Hosting. Before exposing it beyond your own machine, serve it over HTTPS with `SECURE_COOKIE=true`,
+  complete the first-run setup before it is reachable, and back up the `data` folder.
+
+Settings: `PORT`, `HOST`, `PIGGY_DB` (database file path), `SECURE_COOKIE`. `npm run dev` expects port 8787.

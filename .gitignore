@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.log
+
+# Accounts, passwords and everything people record stay on this machine
+data/
+*.db
+*.db-shm
+*.db-wal
+*.bak
+.env
+.env.*
+contas-demonstracao.txt
+
+# Third-party design skill, reinstalled from skills-lock.json; its examples carry email addresses
+.claude/skills/
+.claude/settings.local.json
