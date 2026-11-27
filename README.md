@@ -39,6 +39,35 @@ npm run typecheck && npm test
 
 Without demo data, the first visit asks you to create the first administrator.
 
+### Docker, on the home network
+
+Whoever visits first creates the administrator, so start it for this computer only:
+
+```bash
+PIGGY_BIND=127.0.0.1 docker compose up -d --build
+```
+
+Create the administrator at http://127.0.0.1:8787, then open it to the home network:
+
+```bash
+docker compose up -d
+```
+
+Other devices use `http://<this computer's name or IP>:8787`. This is plain HTTP, so passwords cross the
+network unencrypted: use it only on a network you trust, and never forward the port on the router. Leave
+`SECURE_COOKIE` unset, or signing in fails.
+
+The container comes back by itself whenever Docker is running; to have that after a restart, turn on
+**Start Docker Desktop when you sign in** in Docker Desktop's settings. `PIGGY_TZ` sets the time zone
+(default `Europe/Lisbon`). After changing the code, run `docker compose up -d --build`.
+
+The database is in the Docker volume `piggy-bank_data`, apart from the `data` folder used by `npm`.
+`docker compose down` keeps it; `docker compose down -v` erases it. To back it up:
+
+```bash
+docker compose stop && docker compose cp app:/app/data ~/piggy-bank-backup-$(date +%F); docker compose start
+```
+
 ### Upgrading
 
 The first start on a database from the earlier English version adds the monthly plan column, switches number
