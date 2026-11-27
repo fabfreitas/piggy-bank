@@ -1,4 +1,4 @@
-import type { AccessLevel, MemberRole, Permission } from './types.ts';
+import type { AccessLevel, LedgerKind, MemberRole, Permission } from './types.ts';
 
 export const PERMISSIONS: Record<Permission, string> = {
   viewSources: 'Ver as fontes financeiras compartilhadas',
@@ -58,4 +58,21 @@ export function piggyAccess(input: {
   else level = spaceRole === 'owner' ? 'manage' : listed;
   if (level && spaceRole === 'viewer') return 'view';
   return level;
+}
+
+/** The ledger entries that move money into or out of a piggy bank. */
+export const MONEY_MOVES: readonly LedgerKind[] = [
+  'piggy.allocate', 'piggy.withdraw', 'piggy.transfer', 'piggy.spend', 'piggy.draw',
+];
+
+/**
+ * Why a shared piggy bank cannot become personal again, or null when it can.
+ * Money someone else moved is part of their history too, and making the piggy
+ * bank personal would hide it from them.
+ */
+export function whyNotPersonal(input: { isCreator: boolean; mayCreatePersonal: boolean; movedByOthers: boolean }): string | null {
+  if (!input.isCreator) return 'Só quem criou o cofrinho pode torná-lo pessoal.';
+  if (!input.mayCreatePersonal) return 'Você não pode ter cofrinhos pessoais neste espaço.';
+  if (input.movedByOthers) return 'Outra pessoa já movimentou dinheiro neste cofrinho, por isso ele continua compartilhado.';
+  return null;
 }
