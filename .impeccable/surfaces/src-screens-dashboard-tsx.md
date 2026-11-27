@@ -8,7 +8,7 @@ related_targets: ["src/components/Shell.tsx"]
 # Visão geral (overview, route `/`) — glass redesign
 
 Mode: Operate. Build path: code-led. Built on the branch `experimental/glass-redesign`; replaces the direction
-approved earlier the same day. `DESIGN.md` still describes that earlier look.
+approved earlier the same day. `DESIGN.md` describes the resulting system.
 
 ## Pinned by the user (2026-11-27)
 

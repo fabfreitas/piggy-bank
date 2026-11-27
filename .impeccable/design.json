@@ -1,62 +1,302 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-27T09:27:16+00:00",
+  "generatedAt": "2026-11-27T17:33:15+00:00",
   "title": "Design System: Piggy Bank",
   "extensions": {
     "colorMeta": {
-      "primary": {
-        "role": "primary",
-        "displayName": "Action blue",
-        "canonical": "#2563eb",
+      "ground": {
+        "role": "ground",
+        "displayName": "Ground",
+        "canonical": "#c2cdcd",
         "tonalRamp": [
-          "#0f2045",
-          "#16367c",
-          "#1e4db4",
-          "#2563eb",
-          "#5c8af0",
-          "#92b1f5",
-          "#c2d3f9",
-          "#e9effd"
+          "#303333",
+          "#616666",
+          "#929a9a",
+          "#c2cdcd",
+          "#d1dada",
+          "#e0e6e6",
+          "#eef1f1",
+          "#f9fafa"
         ]
       },
-      "primary-hover": {
-        "role": "primary-hover",
-        "displayName": "Primary hover",
-        "canonical": "#1d4ed8",
-        "tonalRamp": [
-          "#0d1b40",
-          "#122c73",
-          "#183da6",
-          "#1d4ed8",
-          "#567ae2",
-          "#8ea6ec",
-          "#c0cdf4",
-          "#e8edfb"
-        ]
-      },
-      "primary-soft": {
-        "role": "primary-soft",
-        "displayName": "Primary soft",
-        "canonical": "#eaf1fe",
-        "tonalRamp": [
-          "#40444a",
-          "#797e86",
-          "#b2b7c2",
-          "#eaf1fe",
-          "#eff4fe",
-          "#f4f8fe",
-          "#f9fbff",
-          "#fdfeff"
-        ]
-      },
-      "on-primary": {
-        "role": "on-primary",
-        "displayName": "On primary",
+      "solid": {
+        "role": "solid",
+        "displayName": "Solid",
         "canonical": "#ffffff",
         "tonalRamp": [
-          "#46474a",
-          "#848486",
-          "#c1c2c3",
+          "#404040",
+          "#808080",
+          "#bfbfbf",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "pill": {
+        "role": "pill",
+        "displayName": "Pill",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#404040",
+          "#808080",
+          "#bfbfbf",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "on-pill": {
+        "role": "on-pill",
+        "displayName": "On pill",
+        "canonical": "#12181c",
+        "tonalRamp": [
+          "#040607",
+          "#090c0e",
+          "#0e1215",
+          "#12181c",
+          "#4d5255",
+          "#888c8e",
+          "#bdbebf",
+          "#e7e8e8"
+        ]
+      },
+      "ink": {
+        "role": "ink",
+        "displayName": "Ink",
+        "canonical": "#12181c",
+        "tonalRamp": [
+          "#040607",
+          "#090c0e",
+          "#0e1215",
+          "#12181c",
+          "#4d5255",
+          "#888c8e",
+          "#bdbebf",
+          "#e7e8e8"
+        ]
+      },
+      "muted": {
+        "role": "muted",
+        "displayName": "Muted",
+        "canonical": "#48545b",
+        "tonalRamp": [
+          "#121517",
+          "#242a2e",
+          "#363f44",
+          "#48545b",
+          "#767f84",
+          "#a4aaad",
+          "#cccfd1",
+          "#edeeef"
+        ]
+      },
+      "surface": {
+        "role": "surface",
+        "displayName": "Surface",
+        "canonical": "rgb(18 40 50 / .07)",
+        "tonalRamp": [
+          "#040a0c",
+          "#091419",
+          "#0e1e26",
+          "#122832",
+          "#4d5e65",
+          "#889498",
+          "#bdc3c6",
+          "#e7eaea"
+        ]
+      },
+      "card": {
+        "role": "card",
+        "displayName": "Card",
+        "canonical": "rgb(255 255 255 / .9)",
+        "tonalRamp": [
+          "#404040",
+          "#808080",
+          "#bfbfbf",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "card-edge": {
+        "role": "card-edge",
+        "displayName": "Card edge",
+        "canonical": "rgb(255 255 255 / .95)",
+        "tonalRamp": [
+          "#404040",
+          "#808080",
+          "#bfbfbf",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "line": {
+        "role": "line",
+        "displayName": "Line",
+        "canonical": "rgb(18 40 50 / .12)",
+        "tonalRamp": [
+          "#040a0c",
+          "#091419",
+          "#0e1e26",
+          "#122832",
+          "#4d5e65",
+          "#889498",
+          "#bdc3c6",
+          "#e7eaea"
+        ]
+      },
+      "line-strong": {
+        "role": "line-strong",
+        "displayName": "Line strong",
+        "canonical": "rgb(18 40 50 / .22)",
+        "tonalRamp": [
+          "#040a0c",
+          "#091419",
+          "#0e1e26",
+          "#122832",
+          "#4d5e65",
+          "#889498",
+          "#bdc3c6",
+          "#e7eaea"
+        ]
+      },
+      "line-control": {
+        "role": "line-control",
+        "displayName": "Line control",
+        "canonical": "#7a878e",
+        "tonalRamp": [
+          "#1e2224",
+          "#3d4447",
+          "#5c656a",
+          "#7a878e",
+          "#9ba5aa",
+          "#bcc3c6",
+          "#dadddf",
+          "#f2f3f4"
+        ]
+      },
+      "accent": {
+        "role": "accent",
+        "displayName": "Accent",
+        "canonical": "#0a6580",
+        "tonalRamp": [
+          "#021920",
+          "#053240",
+          "#084c60",
+          "#0a6580",
+          "#478ca0",
+          "#84b2c0",
+          "#bad4db",
+          "#e6f0f2"
+        ]
+      },
+      "accent-hover": {
+        "role": "accent-hover",
+        "displayName": "Accent hover",
+        "canonical": "#075064",
+        "tonalRamp": [
+          "#021419",
+          "#042832",
+          "#053c4b",
+          "#075064",
+          "#457c8b",
+          "#83a8b2",
+          "#baced4",
+          "#e6eef0"
+        ]
+      },
+      "accent-soft": {
+        "role": "accent-soft",
+        "displayName": "Accent soft",
+        "canonical": "#dcf0f5",
+        "tonalRamp": [
+          "#373c3d",
+          "#6e787a",
+          "#a5b4b8",
+          "#dcf0f5",
+          "#e5f4f8",
+          "#eef8fa",
+          "#f5fbfc",
+          "#fcfefe"
+        ]
+      },
+      "on-accent": {
+        "role": "on-accent",
+        "displayName": "On accent",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#404040",
+          "#808080",
+          "#bfbfbf",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "glass": {
+        "role": "glass",
+        "displayName": "Glass",
+        "canonical": "rgb(2 52 70 / .24)",
+        "tonalRamp": [
+          "#000d12",
+          "#011a23",
+          "#022734",
+          "#023446",
+          "#416774",
+          "#809aa2",
+          "#b8c6cb",
+          "#e6ebec"
+        ]
+      },
+      "glass-hover": {
+        "role": "glass-hover",
+        "displayName": "Glass hover",
+        "canonical": "rgb(2 52 70 / .4)",
+        "tonalRamp": [
+          "#000d12",
+          "#011a23",
+          "#022734",
+          "#023446",
+          "#416774",
+          "#809aa2",
+          "#b8c6cb",
+          "#e6ebec"
+        ]
+      },
+      "glass-edge": {
+        "role": "glass-edge",
+        "displayName": "Glass edge",
+        "canonical": "rgb(255 255 255 / .46)",
+        "tonalRamp": [
+          "#404040",
+          "#808080",
+          "#bfbfbf",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "on-glass": {
+        "role": "on-glass",
+        "displayName": "On glass",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#404040",
+          "#808080",
+          "#bfbfbf",
           "#ffffff",
           "#ffffff",
           "#ffffff",
@@ -66,72 +306,402 @@
       },
       "private": {
         "role": "private",
-        "displayName": "Private violet",
-        "canonical": "#6d28d9",
+        "displayName": "Private",
+        "canonical": "#6425c9",
         "tonalRamp": [
-          "#211241",
-          "#3a1974",
-          "#5420a6",
-          "#6d28d9",
-          "#925ee2",
-          "#b694ec",
-          "#d6c3f4",
-          "#f0eafb"
+          "#190932",
+          "#321264",
+          "#4b1c97",
+          "#6425c9",
+          "#8b5cd6",
+          "#b292e4",
+          "#d4c2f0",
+          "#f0e9fa"
         ]
       },
       "private-soft": {
         "role": "private-soft",
         "displayName": "Private soft",
-        "canonical": "#f4f0ff",
+        "canonical": "#efe8ff",
         "tonalRamp": [
-          "#43444a",
-          "#7e7d86",
-          "#b9b6c3",
-          "#f4f0ff",
+          "#3c3a40",
+          "#787480",
+          "#b3aebf",
+          "#efe8ff",
+          "#f3eeff",
           "#f7f4ff",
-          "#faf8ff",
-          "#fcfbff",
-          "#fefeff"
+          "#fbf9ff",
+          "#fdfdff"
         ]
       },
-      "ground": {
-        "role": "ground",
-        "displayName": "Cool ground",
-        "canonical": "#f3f4f6",
+      "critical": {
+        "role": "critical",
+        "displayName": "Critical",
+        "canonical": "#a81f27",
         "tonalRamp": [
-          "#434448",
-          "#7e7f82",
-          "#b8babc",
-          "#f3f4f6",
-          "#f6f7f8",
-          "#f9fafa",
-          "#fcfcfc",
-          "#fefefe"
+          "#2a080a",
+          "#541014",
+          "#7e171d",
+          "#a81f27",
+          "#be575d",
+          "#d48f93",
+          "#e7c0c3",
+          "#f6e9e9"
         ]
       },
-      "surface": {
-        "role": "surface",
-        "displayName": "Well",
-        "canonical": "#eceef2",
+      "critical-hover": {
+        "role": "critical-hover",
+        "displayName": "Critical hover",
+        "canonical": "#8c161d",
         "tonalRamp": [
-          "#414347",
-          "#7a7c80",
-          "#b3b5b9",
-          "#eceef2",
-          "#f1f2f5",
-          "#f6f6f8",
-          "#fafafb",
-          "#fdfdfe"
+          "#230607",
+          "#460b0e",
+          "#691016",
+          "#8c161d",
+          "#a95056",
+          "#c68a8e",
+          "#dfbec0",
+          "#f4e8e8"
         ]
       },
-      "card": {
-        "role": "card",
-        "displayName": "White",
-        "canonical": "#ffffff",
+      "critical-soft": {
+        "role": "critical-soft",
+        "displayName": "Critical soft",
+        "canonical": "#fde7e8",
         "tonalRamp": [
-          "#46474a",
-          "#848486",
-          "#c1c2c3",
+          "#3f3a3a",
+          "#7e7474",
+          "#beadae",
+          "#fde7e8",
+          "#feedee",
+          "#fef3f4",
+          "#fef8f9",
+          "#fffdfd"
+        ]
+      },
+      "warning": {
+        "role": "warning",
+        "displayName": "Warning",
+        "canonical": "#7d4a00",
+        "tonalRamp": [
+          "#1f1200",
+          "#3e2500",
+          "#5e3800",
+          "#7d4a00",
+          "#9e7740",
+          "#bea480",
+          "#dbccb8",
+          "#f2ede6"
+        ]
+      },
+      "warning-soft": {
+        "role": "warning-soft",
+        "displayName": "Warning soft",
+        "canonical": "#fdeec7",
+        "tonalRamp": [
+          "#3f3c32",
+          "#7e7764",
+          "#beb295",
+          "#fdeec7",
+          "#fef2d5",
+          "#fef6e3",
+          "#fefaef",
+          "#fffdf9"
+        ]
+      },
+      "good": {
+        "role": "good",
+        "displayName": "Good",
+        "canonical": "#1d6638",
+        "tonalRamp": [
+          "#071a0e",
+          "#0e331c",
+          "#164c2a",
+          "#1d6638",
+          "#568c6a",
+          "#8eb29c",
+          "#c0d4c7",
+          "#e8f0eb"
+        ]
+      },
+      "good-soft": {
+        "role": "good-soft",
+        "displayName": "Good soft",
+        "canonical": "#dff4e6",
+        "tonalRamp": [
+          "#383d3a",
+          "#707a73",
+          "#a7b7ac",
+          "#dff4e6",
+          "#e7f7ec",
+          "#effaf2",
+          "#f6fcf8",
+          "#fcfefc"
+        ]
+      },
+      "signal-red": {
+        "role": "signal-red",
+        "displayName": "Signal red",
+        "canonical": "#c9252f",
+        "tonalRamp": [
+          "#32090c",
+          "#641218",
+          "#971c23",
+          "#c9252f",
+          "#d65c63",
+          "#e49297",
+          "#f0c2c5",
+          "#fae9ea"
+        ]
+      },
+      "data-in": {
+        "role": "data-in",
+        "displayName": "Data in",
+        "canonical": "#2b6a43",
+        "tonalRamp": [
+          "#0b1a11",
+          "#163522",
+          "#205032",
+          "#2b6a43",
+          "#608f72",
+          "#95b4a1",
+          "#c4d5ca",
+          "#eaf0ec"
+        ]
+      },
+      "data-out": {
+        "role": "data-out",
+        "displayName": "Data out",
+        "canonical": "#d23039",
+        "tonalRamp": [
+          "#340c0e",
+          "#69181c",
+          "#9e242b",
+          "#d23039",
+          "#dd646a",
+          "#e8989c",
+          "#f2c5c8",
+          "#faeaeb"
+        ]
+      },
+      "data-allocated": {
+        "role": "data-allocated",
+        "displayName": "Data allocated",
+        "canonical": "#0a6580",
+        "tonalRamp": [
+          "#021920",
+          "#053240",
+          "#084c60",
+          "#0a6580",
+          "#478ca0",
+          "#84b2c0",
+          "#bad4db",
+          "#e6f0f2"
+        ]
+      },
+      "data-available": {
+        "role": "data-available",
+        "displayName": "Data available",
+        "canonical": "#b96108",
+        "tonalRamp": [
+          "#2e1802",
+          "#5c3004",
+          "#8b4906",
+          "#b96108",
+          "#ca8846",
+          "#dcb084",
+          "#ebd3ba",
+          "#f8efe6"
+        ]
+      },
+      "data-global": {
+        "role": "data-global",
+        "displayName": "Data global",
+        "canonical": "#12181c",
+        "tonalRamp": [
+          "#040607",
+          "#090c0e",
+          "#0e1215",
+          "#12181c",
+          "#4d5255",
+          "#888c8e",
+          "#bdbebf",
+          "#e7e8e8"
+        ]
+      },
+      "data-fourth": {
+        "role": "data-fourth",
+        "displayName": "Data fourth",
+        "canonical": "#b97400",
+        "tonalRamp": [
+          "#2e1d00",
+          "#5c3a00",
+          "#8b5700",
+          "#b97400",
+          "#ca9740",
+          "#dcba80",
+          "#ebd8b8",
+          "#f8f1e6"
+        ]
+      },
+      "tick": {
+        "role": "tick",
+        "displayName": "Tick",
+        "canonical": "rgb(18 40 50 / .17)",
+        "tonalRamp": [
+          "#040a0c",
+          "#091419",
+          "#0e1e26",
+          "#122832",
+          "#4d5e65",
+          "#889498",
+          "#bdc3c6",
+          "#e7eaea"
+        ]
+      },
+      "sky-shade": {
+        "role": "sky-shade",
+        "displayName": "Sky shade",
+        "canonical": "rgb(2 46 64 / .3)",
+        "tonalRamp": [
+          "#000c10",
+          "#011720",
+          "#022230",
+          "#022e40",
+          "#416270",
+          "#8096a0",
+          "#b8c4ca",
+          "#e6eaec"
+        ]
+      },
+      "sky-teal": {
+        "role": "sky-teal",
+        "displayName": "Sky teal",
+        "canonical": "#2f9db9",
+        "tonalRamp": [
+          "#0c272e",
+          "#184e5c",
+          "#23768b",
+          "#2f9db9",
+          "#63b6ca",
+          "#97cedc",
+          "#c5e4eb",
+          "#eaf5f8"
+        ]
+      },
+      "disc-orange": {
+        "role": "disc-orange",
+        "displayName": "Disc orange",
+        "canonical": "#f9930c",
+        "tonalRamp": [
+          "#3e2503",
+          "#7c4a06",
+          "#bb6e09",
+          "#f9930c",
+          "#faae49",
+          "#fcc986",
+          "#fde1bb",
+          "#fef4e7"
+        ]
+      },
+      "dark-ground": {
+        "role": "dark-ground",
+        "displayName": "Dark ground",
+        "canonical": "#0a1114",
+        "tonalRamp": [
+          "#020405",
+          "#05080a",
+          "#080d0f",
+          "#0a1114",
+          "#474c4f",
+          "#84888a",
+          "#babcbd",
+          "#e6e7e8"
+        ]
+      },
+      "dark-solid": {
+        "role": "dark-solid",
+        "displayName": "Dark solid",
+        "canonical": "#17252b",
+        "tonalRamp": [
+          "#06090b",
+          "#0c1216",
+          "#111c20",
+          "#17252b",
+          "#515c60",
+          "#8b9295",
+          "#bec2c4",
+          "#e8e9ea"
+        ]
+      },
+      "dark-pill": {
+        "role": "dark-pill",
+        "displayName": "Dark pill",
+        "canonical": "#e8f5f8",
+        "tonalRamp": [
+          "#3a3d3e",
+          "#747a7c",
+          "#aeb8ba",
+          "#e8f5f8",
+          "#eef8fa",
+          "#f4fafc",
+          "#f9fcfd",
+          "#fdfefe"
+        ]
+      },
+      "dark-on-pill": {
+        "role": "dark-on-pill",
+        "displayName": "Dark on pill",
+        "canonical": "#0b171b",
+        "tonalRamp": [
+          "#030607",
+          "#060c0e",
+          "#081114",
+          "#0b171b",
+          "#485154",
+          "#858b8d",
+          "#bbbebf",
+          "#e7e8e8"
+        ]
+      },
+      "dark-ink": {
+        "role": "dark-ink",
+        "displayName": "Dark ink",
+        "canonical": "#edf6f8",
+        "tonalRamp": [
+          "#3b3e3e",
+          "#767b7c",
+          "#b2b8ba",
+          "#edf6f8",
+          "#f2f8fa",
+          "#f6fafc",
+          "#fafcfd",
+          "#fdfefe"
+        ]
+      },
+      "dark-muted": {
+        "role": "dark-muted",
+        "displayName": "Dark muted",
+        "canonical": "#a9bec6",
+        "tonalRamp": [
+          "#2a3032",
+          "#545f63",
+          "#7f8e94",
+          "#a9bec6",
+          "#beced4",
+          "#d4dee2",
+          "#e7edef",
+          "#f6f8f9"
+        ]
+      },
+      "dark-surface": {
+        "role": "dark-surface",
+        "displayName": "Dark surface",
+        "canonical": "rgb(255 255 255 / .08)",
+        "tonalRamp": [
+          "#404040",
+          "#808080",
+          "#bfbfbf",
           "#ffffff",
           "#ffffff",
           "#ffffff",
@@ -139,380 +709,641 @@
           "#ffffff"
         ]
       },
-      "ink": {
-        "role": "ink",
-        "displayName": "Ink",
-        "canonical": "#111827",
+      "dark-card": {
+        "role": "dark-card",
+        "displayName": "Dark card",
+        "canonical": "rgb(19 31 37 / .86)",
         "tonalRamp": [
-          "#0a0e14",
-          "#0c111a",
-          "#0f1421",
-          "#111827",
-          "#4c525d",
-          "#888c93",
-          "#bcbec3",
-          "#e7e8e9"
+          "#050809",
+          "#0a1012",
+          "#0e171c",
+          "#131f25",
+          "#4e575c",
+          "#898f92",
+          "#bdc0c2",
+          "#e7e9e9"
         ]
       },
-      "muted": {
-        "role": "muted",
-        "displayName": "Slate",
-        "canonical": "#4b5565",
+      "dark-card-edge": {
+        "role": "dark-card-edge",
+        "displayName": "Dark card edge",
+        "canonical": "rgb(255 255 255 / .12)",
         "tonalRamp": [
-          "#191d24",
-          "#2a303a",
-          "#3a424f",
-          "#4b5565",
-          "#78808c",
-          "#a5aab2",
-          "#cdcfd4",
-          "#edeef0"
+          "#404040",
+          "#808080",
+          "#bfbfbf",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
         ]
       },
-      "line": {
-        "role": "line",
-        "displayName": "Hairline",
-        "canonical": "#e2e5eb",
+      "dark-line": {
+        "role": "dark-line",
+        "displayName": "Dark line",
+        "canonical": "rgb(255 255 255 / .11)",
         "tonalRamp": [
-          "#3e4145",
-          "#75787c",
-          "#acaeb4",
-          "#e2e5eb",
-          "#e9ecf0",
-          "#f0f2f5",
-          "#f7f8f9",
-          "#fcfcfd"
+          "#404040",
+          "#808080",
+          "#bfbfbf",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
         ]
       },
-      "line-strong": {
-        "role": "line-strong",
-        "displayName": "Button edge",
-        "canonical": "#c9ced8",
+      "dark-line-strong": {
+        "role": "dark-line-strong",
+        "displayName": "Dark line strong",
+        "canonical": "rgb(255 255 255 / .22)",
         "tonalRamp": [
-          "#383b40",
-          "#686c73",
-          "#999da6",
-          "#c9ced8",
-          "#d6dae2",
-          "#e4e6ec",
-          "#f0f1f4",
-          "#fafafb"
+          "#404040",
+          "#808080",
+          "#bfbfbf",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
         ]
       },
-      "line-control": {
-        "role": "line-control",
-        "displayName": "Field edge",
-        "canonical": "#868e9f",
+      "dark-line-control": {
+        "role": "dark-line-control",
+        "displayName": "Dark line control",
+        "canonical": "#6d858f",
         "tonalRamp": [
-          "#282b32",
-          "#474c56",
-          "#666d7b",
-          "#868e9f",
-          "#a4aab7",
-          "#c2c6cf",
-          "#dddfe4",
-          "#f3f4f5"
+          "#1b2124",
+          "#364248",
+          "#52646b",
+          "#6d858f",
+          "#92a4ab",
+          "#b6c2c7",
+          "#d6dde0",
+          "#f0f3f4"
         ]
       },
-      "critical": {
-        "role": "critical",
-        "displayName": "Critical",
-        "canonical": "#b42318",
+      "dark-accent": {
+        "role": "dark-accent",
+        "displayName": "Dark accent",
+        "canonical": "#74d5ec",
         "tonalRamp": [
-          "#331010",
-          "#5e1613",
-          "#891d16",
-          "#b42318",
-          "#c75a52",
-          "#da918c",
-          "#eac1be",
-          "#f8e9e8"
+          "#1d353b",
+          "#3a6a76",
+          "#57a0b1",
+          "#74d5ec",
+          "#97e0f1",
+          "#baeaf6",
+          "#d8f3fa",
+          "#f1fbfd"
         ]
       },
-      "critical-hover": {
-        "role": "critical-hover",
-        "displayName": "Critical hover",
-        "canonical": "#912018",
+      "dark-accent-hover": {
+        "role": "dark-accent-hover",
+        "displayName": "Dark accent hover",
+        "canonical": "#9be3f4",
         "tonalRamp": [
-          "#2a1010",
-          "#4c1513",
-          "#6f1a16",
-          "#912018",
-          "#ac5852",
-          "#c8908c",
-          "#e0c1be",
-          "#f4e9e8"
+          "#27393d",
+          "#4e727a",
+          "#74aab7",
+          "#9be3f4",
+          "#b4eaf7",
+          "#cdf1fa",
+          "#e3f7fc",
+          "#f5fcfe"
         ]
       },
-      "critical-soft": {
-        "role": "critical-soft",
-        "displayName": "Critical soft",
-        "canonical": "#fee9e7",
+      "dark-accent-soft": {
+        "role": "dark-accent-soft",
+        "displayName": "Dark accent soft",
+        "canonical": "#123540",
         "tonalRamp": [
-          "#464244",
-          "#837a7a",
-          "#c0b1b1",
-          "#fee9e7",
-          "#feeeed",
-          "#fef4f3",
-          "#fff9f8",
-          "#fffdfd"
+          "#040d10",
+          "#091a20",
+          "#0e2830",
+          "#123540",
+          "#4d6870",
+          "#889aa0",
+          "#bdc6ca",
+          "#e7ebec"
         ]
       },
-      "warning": {
-        "role": "warning",
-        "displayName": "Warning",
-        "canonical": "#854a0e",
+      "dark-on-accent": {
+        "role": "dark-on-accent",
+        "displayName": "Dark on accent",
+        "canonical": "#04222b",
         "tonalRamp": [
-          "#271a0e",
-          "#462a0e",
-          "#663a0e",
-          "#854a0e",
-          "#a4774a",
-          "#c2a486",
-          "#ddccbc",
-          "#f3ede7"
+          "#01080b",
+          "#021116",
+          "#031a20",
+          "#04222b",
+          "#435960",
+          "#829095",
+          "#b9c1c4",
+          "#e6e9ea"
         ]
       },
-      "warning-soft": {
-        "role": "warning-soft",
-        "displayName": "Warning soft",
-        "canonical": "#fdf0cd",
+      "dark-glass": {
+        "role": "dark-glass",
+        "displayName": "Dark glass",
+        "canonical": "rgb(0 22 30 / .34)",
         "tonalRamp": [
-          "#45443e",
-          "#827d6e",
-          "#c0b69d",
-          "#fdf0cd",
-          "#fef4da",
-          "#fef8e6",
-          "#fefbf1",
-          "#fffefa"
+          "#000608",
+          "#000b0f",
+          "#001016",
+          "#00161e",
+          "#405056",
+          "#808a8e",
+          "#b8bec0",
+          "#e6e8e8"
         ]
       },
-      "good": {
-        "role": "good",
-        "displayName": "Good",
-        "canonical": "#146c36",
+      "dark-glass-hover": {
+        "role": "dark-glass-hover",
+        "displayName": "Dark glass hover",
+        "canonical": "rgb(0 22 30 / .55)",
         "tonalRamp": [
-          "#0b2218",
-          "#0e3b22",
-          "#11542c",
-          "#146c36",
-          "#4f9168",
-          "#8ab69a",
-          "#bdd6c7",
-          "#e8f0eb"
+          "#000608",
+          "#000b0f",
+          "#001016",
+          "#00161e",
+          "#405056",
+          "#808a8e",
+          "#b8bec0",
+          "#e6e8e8"
         ]
       },
-      "good-soft": {
-        "role": "good-soft",
-        "displayName": "Good soft",
-        "canonical": "#def7e7",
+      "dark-glass-edge": {
+        "role": "dark-glass-edge",
+        "displayName": "Dark glass edge",
+        "canonical": "rgb(255 255 255 / .22)",
         "tonalRamp": [
-          "#3e4544",
-          "#73807a",
-          "#a8bcb1",
-          "#def7e7",
-          "#e6f9ed",
-          "#eefbf3",
-          "#f6fdf8",
-          "#fcfefd"
+          "#404040",
+          "#808080",
+          "#bfbfbf",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
         ]
       },
-      "data-available": {
-        "role": "data-available",
-        "displayName": "Amber",
-        "canonical": "#c2680a",
+      "dark-private": {
+        "role": "dark-private",
+        "displayName": "Dark private",
+        "canonical": "#c6abff",
         "tonalRamp": [
-          "#36220d",
-          "#65390c",
-          "#94500b",
-          "#c2680a",
-          "#d18e47",
-          "#e0b484",
-          "#eed5ba",
-          "#f9f0e6"
+          "#322b40",
+          "#635680",
+          "#9480bf",
+          "#c6abff",
+          "#d4c0ff",
+          "#e2d5ff",
+          "#efe7ff",
+          "#f9f7ff"
         ]
       },
-      "data-global": {
-        "role": "data-global",
-        "displayName": "Ink series",
-        "canonical": "#111827",
+      "dark-private-soft": {
+        "role": "dark-private-soft",
+        "displayName": "Dark private soft",
+        "canonical": "#281d46",
         "tonalRamp": [
-          "#0a0e14",
-          "#0c111a",
-          "#0f1421",
-          "#111827",
-          "#4c525d",
-          "#888c93",
-          "#bcbec3",
-          "#e7e8e9"
+          "#0a0712",
+          "#140e23",
+          "#1e1634",
+          "#281d46",
+          "#5e5674",
+          "#948ea2",
+          "#c3c0cb",
+          "#eae8ec"
         ]
       },
-      "selection": {
-        "role": "selection",
-        "displayName": "Selection",
-        "canonical": "#c8dafd",
+      "dark-critical": {
+        "role": "dark-critical",
+        "displayName": "Dark critical",
+        "canonical": "#ff9ea2",
         "tonalRamp": [
-          "#32373f",
-          "#646d7f",
-          "#96a4be",
-          "#c8dafd",
-          "#d6e3fe",
-          "#e3ecfe",
-          "#f0f5fe",
-          "#fafbff"
+          "#402828",
+          "#804f51",
+          "#bf767a",
+          "#ff9ea2",
+          "#ffb6b9",
+          "#ffced0",
+          "#ffe4e5",
+          "#fff5f6"
+        ]
+      },
+      "dark-critical-hover": {
+        "role": "dark-critical-hover",
+        "displayName": "Dark critical hover",
+        "canonical": "#ffbabd",
+        "tonalRamp": [
+          "#402e2f",
+          "#805d5e",
+          "#bf8c8e",
+          "#ffbabd",
+          "#ffcbce",
+          "#ffdcde",
+          "#ffeced",
+          "#fff8f8"
+        ]
+      },
+      "dark-critical-soft": {
+        "role": "dark-critical-soft",
+        "displayName": "Dark critical soft",
+        "canonical": "#43191e",
+        "tonalRamp": [
+          "#110608",
+          "#220c0f",
+          "#321316",
+          "#43191e",
+          "#725256",
+          "#a18c8e",
+          "#cabfc0",
+          "#ece8e8"
+        ]
+      },
+      "dark-warning": {
+        "role": "dark-warning",
+        "displayName": "Dark warning",
+        "canonical": "#f4c463",
+        "tonalRamp": [
+          "#3d3119",
+          "#7a6232",
+          "#b7934a",
+          "#f4c463",
+          "#f7d38a",
+          "#fae2b1",
+          "#fceed3",
+          "#fef9ef"
+        ]
+      },
+      "dark-warning-soft": {
+        "role": "dark-warning-soft",
+        "displayName": "Dark warning soft",
+        "canonical": "#3a2a0a",
+        "tonalRamp": [
+          "#0e0a02",
+          "#1d1505",
+          "#2c2008",
+          "#3a2a0a",
+          "#6b5f47",
+          "#9c9484",
+          "#c8c3ba",
+          "#ebeae6"
+        ]
+      },
+      "dark-good": {
+        "role": "dark-good",
+        "displayName": "Dark good",
+        "canonical": "#86e0a4",
+        "tonalRamp": [
+          "#223829",
+          "#437052",
+          "#64a87b",
+          "#86e0a4",
+          "#a4e8bb",
+          "#c2f0d2",
+          "#ddf6e6",
+          "#f3fcf6"
+        ]
+      },
+      "dark-good-soft": {
+        "role": "dark-good-soft",
+        "displayName": "Dark good soft",
+        "canonical": "#11351f",
+        "tonalRamp": [
+          "#040d08",
+          "#081a10",
+          "#0d2817",
+          "#11351f",
+          "#4c6857",
+          "#889a8f",
+          "#bcc6c0",
+          "#e7ebe9"
+        ]
+      },
+      "dark-data-in": {
+        "role": "dark-data-in",
+        "displayName": "Dark data in",
+        "canonical": "#6cc98c",
+        "tonalRamp": [
+          "#1b3223",
+          "#366446",
+          "#519769",
+          "#6cc98c",
+          "#91d6a9",
+          "#b6e4c6",
+          "#d6f0df",
+          "#f0faf4"
+        ]
+      },
+      "dark-data-out": {
+        "role": "dark-data-out",
+        "displayName": "Dark data out",
+        "canonical": "#ff7a81",
+        "tonalRamp": [
+          "#401e20",
+          "#803d40",
+          "#bf5c61",
+          "#ff7a81",
+          "#ff9ba0",
+          "#ffbcc0",
+          "#ffdadc",
+          "#fff2f2"
+        ]
+      },
+      "dark-data-allocated": {
+        "role": "dark-data-allocated",
+        "displayName": "Dark data allocated",
+        "canonical": "#74d5ec",
+        "tonalRamp": [
+          "#1d353b",
+          "#3a6a76",
+          "#57a0b1",
+          "#74d5ec",
+          "#97e0f1",
+          "#baeaf6",
+          "#d8f3fa",
+          "#f1fbfd"
+        ]
+      },
+      "dark-data-available": {
+        "role": "dark-data-available",
+        "displayName": "Dark data available",
+        "canonical": "#f0a04a",
+        "tonalRamp": [
+          "#3c2812",
+          "#785025",
+          "#b47838",
+          "#f0a04a",
+          "#f4b877",
+          "#f8d0a4",
+          "#fbe4cc",
+          "#fef6ed"
+        ]
+      },
+      "dark-data-global": {
+        "role": "dark-data-global",
+        "displayName": "Dark data global",
+        "canonical": "#edf6f8",
+        "tonalRamp": [
+          "#3b3e3e",
+          "#767b7c",
+          "#b2b8ba",
+          "#edf6f8",
+          "#f2f8fa",
+          "#f6fafc",
+          "#fafcfd",
+          "#fdfefe"
+        ]
+      },
+      "dark-data-fourth": {
+        "role": "dark-data-fourth",
+        "displayName": "Dark data fourth",
+        "canonical": "#eeb04a",
+        "tonalRamp": [
+          "#3c2c12",
+          "#775825",
+          "#b28438",
+          "#eeb04a",
+          "#f2c477",
+          "#f6d8a4",
+          "#fae9cc",
+          "#fdf7ed"
+        ]
+      },
+      "dark-tick": {
+        "role": "dark-tick",
+        "displayName": "Dark tick",
+        "canonical": "rgb(255 255 255 / .18)",
+        "tonalRamp": [
+          "#404040",
+          "#808080",
+          "#bfbfbf",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "dark-sky-shade": {
+        "role": "dark-sky-shade",
+        "displayName": "Dark sky shade",
+        "canonical": "rgb(0 14 20 / .18)",
+        "tonalRamp": [
+          "#000405",
+          "#00070a",
+          "#000a0f",
+          "#000e14",
+          "#404a4f",
+          "#80868a",
+          "#b8bcbd",
+          "#e6e7e8"
         ]
       }
     },
     "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Screen titles on the wallpaper."
+      },
+      "amount-hero": {
+        "displayName": "Amount hero",
+        "purpose": "The free amount."
+      },
+      "amount": {
+        "displayName": "Amount",
+        "purpose": "The figure that leads a card."
+      },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Screen titles."
+        "purpose": "Section names."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Section headings."
-      },
-      "figure": {
-        "displayName": "Figure",
-        "purpose": "Balances."
+        "purpose": "Card and goal names."
       },
       "body": {
         "displayName": "Body",
         "purpose": "Running text."
       },
-      "label": {
-        "displayName": "Label",
-        "purpose": "Field and balance labels."
-      },
       "control": {
         "displayName": "Control",
-        "purpose": "Buttons, menu items and rows."
+        "purpose": "Buttons and menu items."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels."
       },
       "caption": {
         "displayName": "Caption",
-        "purpose": "Badges, counters and table headings."
-      },
-      "amount": {
-        "displayName": "Amount",
-        "purpose": "A goal's amount."
-      },
-      "amount-compact": {
-        "displayName": "Compact amount",
-        "purpose": "A goal's amount in the short row."
+        "purpose": "Badges and small marks."
       }
     },
     "shadows": [
       {
-        "name": "float",
-        "value": "0 12px 32px -12px rgb(17 24 39 / .28)",
-        "purpose": "Menus and popovers."
+        "name": "lift",
+        "value": "inset 0 1px 0 rgb(255 255 255 / .7), 0 18px 40px -28px rgb(4 40 54 / .55)",
+        "purpose": "Cards at rest."
       },
       {
-        "name": "card-hover",
-        "value": "0 10px 24px -18px rgb(17 24 39 / .35)",
-        "purpose": "A goal card under the pointer."
+        "name": "lift-dark",
+        "value": "inset 0 1px 0 rgb(255 255 255 / .08), 0 18px 40px -26px rgb(0 0 0 / .75)",
+        "purpose": "Cards at rest, dark theme."
+      },
+      {
+        "name": "float",
+        "value": "0 20px 44px -18px rgb(4 30 42 / .45)",
+        "purpose": "Menus, dialogs, toasts and floating bars."
+      },
+      {
+        "name": "tray",
+        "value": "inset 0 1px 0 rgb(255 255 255 / .3), 0 22px 40px -30px rgb(2 30 42 / .7)",
+        "purpose": "The clear tray."
+      },
+      {
+        "name": "frost",
+        "value": "blur(28px) saturate(1.5)",
+        "purpose": "Backdrop filter of frosted cards."
       }
     ],
     "motion": [
       {
         "name": "ease",
         "value": "cubic-bezier(.2, .8, .2, 1)",
-        "purpose": "State changes, screen changes and the goal ring."
+        "purpose": "All state changes."
       },
       {
-        "name": "ring-sweep",
-        "value": "700ms",
-        "purpose": "A goal ring moving to a new value."
+        "name": "state",
+        "value": "150ms",
+        "purpose": "Hover and press."
+      },
+      {
+        "name": "page",
+        "value": "280ms",
+        "purpose": "Screen changes and the travelling menu highlight."
+      },
+      {
+        "name": "ticks",
+        "value": "500ms, in five steps 60ms apart",
+        "purpose": "Filled ticks grow when they appear."
       }
     ],
     "breakpoints": [
       {
-        "name": "xs",
+        "name": "narrow",
         "value": "359px"
       },
       {
-        "name": "sm",
+        "name": "phone",
         "value": "639px"
       },
       {
-        "name": "md",
+        "name": "stacked-tables",
         "value": "719px"
       },
       {
-        "name": "lg",
+        "name": "bottom-bar",
         "value": "959px"
       },
       {
-        "name": "xl",
+        "name": "narrow-menu",
+        "value": "1099px"
+      },
+      {
+        "name": "three-columns",
         "value": "1279px"
+      },
+      {
+        "name": "compact-top-bar",
+        "value": "1359px"
       }
     ]
   },
   "components": [
     {
-      "name": "Primary button",
+      "name": "Primary Button",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "The main action of a screen.",
-      "html": "<button class=\"ds-btn ds-primary\">Adicionar dinheiro</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 24px; border-radius: 10px; font: 600 15px/1.2 system-ui, sans-serif; cursor: pointer; } .ds-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; } .ds-primary { border: 1px solid #2563eb; background: #2563eb; color: #fff; } .ds-primary:hover { background: #1d4ed8; }"
+      "description": "The main action on a card or dialog.",
+      "html": "<button class=\"ds-primary\">Adicionar</button>",
+      "css": ".ds-primary{font-family:var(--font,'Urbanist Variable',system-ui,sans-serif);min-height:44px;padding:0 24px;border:0;border-radius:999px;background:var(--accent,#0a6580);color:var(--on-accent,#fff);font-weight:600;font-size:15px;transition:background-color .15s cubic-bezier(.2,.8,.2,1),transform .1s}.ds-primary:hover{background:var(--accent-hover,#075064)}.ds-primary:active{transform:scale(.98)}.ds-primary:focus-visible{outline:2px solid var(--accent,#0a6580);outline-offset:2px}",
+      "refersTo": "button-primary"
     },
     {
-      "name": "Button",
+      "name": "Round Action",
       "kind": "button",
-      "refersTo": "button",
-      "description": "Every other action.",
-      "html": "<button class=\"ds-btn ds-plain\">Transferir</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 24px; border-radius: 10px; font: 600 15px/1.2 system-ui, sans-serif; cursor: pointer; } .ds-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; } .ds-plain { border: 1px solid #c9ced8; background: #fff; color: #111827; } .ds-plain:hover { background: #eceef2; }"
+      "description": "The actions under the free amount.",
+      "html": "<div class=\"ds-sky\"><button class=\"ds-round\"><span><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M12 5v14\"/></svg></span>Adicionar dinheiro</button></div>",
+      "css": ".ds-sky{background:linear-gradient(120deg,#0e728f,#2f9db9);padding:20px;border-radius:24px;display:inline-block}.ds-round{font-family:var(--font,'Urbanist Variable',system-ui,sans-serif);display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:#fff;font-weight:600;font-size:13px}.ds-round span{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--pill,#fff);color:var(--on-pill,#12181c);transition:transform .15s cubic-bezier(.2,.8,.2,1)}.ds-round:hover span{transform:translateY(-2px)}.ds-round:focus-visible{outline:2px solid #fff;outline-offset:2px}",
+      "refersTo": "button-on-sky-primary"
     },
     {
-      "name": "Input",
-      "kind": "input",
-      "refersTo": "input",
-      "description": "Text and amounts.",
-      "html": "<input class=\"ds-input\" value=\"200,00\">",
-      "css": ".ds-input { min-height: 44px; padding: 8px 12px; border: 1px solid #868e9f; border-radius: 10px; font: 400 16px system-ui, sans-serif; color: #111827; } .ds-input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }"
-    },
-    {
-      "name": "Pace badge",
-      "kind": "chip",
-      "refersTo": "badge-good",
-      "description": "How a goal is doing.",
-      "html": "<span class=\"ds-badge\">No ritmo</span>",
-      "css": ".ds-badge { display: inline-flex; padding: 2px 8px; border-radius: 999px; background: #def7e7; color: #146c36; font: 600 13px system-ui, sans-serif; }"
-    },
-    {
-      "name": "Current menu item",
+      "name": "Top Menu",
       "kind": "nav",
-      "refersTo": "nav-item-current",
-      "description": "Where the person is.",
-      "html": "<a class=\"ds-nav\" href=\"#\">Visão geral</a>",
-      "css": ".ds-nav { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #eaf1fe; color: #1d4ed8; font: 600 15px system-ui, sans-serif; text-decoration: none; }"
+      "description": "Icon circles with the current screen opened into a pill.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-cur\" href=\"#\">Visão geral</a><a href=\"#\" aria-label=\"Adicionar\" title=\"Adicionar\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M12 5v14\"/></svg></a></nav>",
+      "css": ".ds-nav{background:linear-gradient(120deg,#0e728f,#2f9db9);padding:20px;border-radius:24px;font-family:var(--font,'Urbanist Variable',system-ui,sans-serif);display:flex;gap:6px}.ds-nav a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;border:1px solid rgb(255 255 255/.46);border-radius:999px;background:rgb(2 52 70/.24);color:#fff;text-decoration:none;font-weight:600;font-size:15px}.ds-nav a:hover{background:rgb(2 52 70/.4)}.ds-nav a.ds-cur{padding:0 24px;border-color:transparent;background:#fff;color:#12181c}.ds-nav a:focus-visible{outline:2px solid #fff;outline-offset:2px}",
+      "refersTo": "nav-item-current"
     },
     {
-      "name": "Goal card",
+      "name": "Segmented Control",
+      "kind": "chip",
+      "description": "The goal filter on clear glass.",
+      "html": "<div class=\"ds-sky\"><div class=\"ds-seg\"><button aria-pressed=\"true\">Todas</button><button aria-pressed=\"false\">Da casa</button></div></div>",
+      "css": ".ds-sky{background:linear-gradient(120deg,#0e728f,#2f9db9);padding:20px;border-radius:24px;display:inline-block}.ds-seg{display:inline-flex;gap:2px;padding:5px;border:1px solid rgb(255 255 255/.46);border-radius:999px;background:rgb(2 52 70/.24)}.ds-seg button{font-family:var(--font,'Urbanist Variable',system-ui,sans-serif);min-height:36px;padding:0 24px;border:0;border-radius:999px;background:none;color:#fff;font-weight:600;font-size:14px}.ds-seg button[aria-pressed=true]{background:#fff;color:#12181c}.ds-seg button:focus-visible{outline:2px solid #fff;outline-offset:2px}",
+      "refersTo": "tray"
+    },
+    {
+      "name": "Theme Toggle",
+      "kind": "custom",
+      "description": "Icons-only look choice in the account menu.",
+      "html": "<div class=\"ds-theme\"><button aria-pressed=\"true\" aria-label=\"Sistema\" title=\"Sistema\"><svg viewBox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 21h8M12 17v4\"/></svg></button><button aria-pressed=\"false\" aria-label=\"Claro\" title=\"Claro\"><svg viewBox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5\"/></svg></button></div>",
+      "css": ".ds-theme{display:flex;justify-content:center;gap:8px;padding:8px}.ds-theme button{display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted,#48545b)}.ds-theme button:hover{background:var(--surface,rgb(18 40 50/.07))}.ds-theme button[aria-pressed=true]{background:var(--surface,rgb(18 40 50/.07));color:var(--ink,#12181c);box-shadow:inset 0 0 0 1px var(--line-strong,rgb(18 40 50/.22))}.ds-theme button:focus-visible{outline:2px solid var(--accent,#0a6580);outline-offset:2px}",
+      "refersTo": "theme-toggle"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "description": "Typed values in forms and dialogs.",
+      "html": "<input class=\"ds-input\" aria-label=\"Valor\" placeholder=\"0,00\">",
+      "css": ".ds-input{font-family:var(--font,'Urbanist Variable',system-ui,sans-serif);width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line-control,#7a878e);border-radius:14px;background:var(--solid,#fff);color:var(--ink,#12181c);font-size:16px}.ds-input:focus-visible{outline:2px solid var(--accent,#0a6580);outline-offset:2px}",
+      "refersTo": "input"
+    },
+    {
+      "name": "State Badges",
+      "kind": "chip",
+      "description": "A state in an icon and words.",
+      "html": "<span class=\"ds-badge ds-good\">✓ Concluído</span> <span class=\"ds-badge ds-warn\">! Atrasado</span>",
+      "css": ".ds-badge{font-family:var(--font,'Urbanist Variable',system-ui,sans-serif);display:inline-flex;gap:4px;padding:2px 8px;border-radius:999px;font-weight:600;font-size:13px}.ds-good{background:var(--good-soft,#dff4e6);color:var(--good,#1d6638)}.ds-warn{background:var(--warning-soft,#fdeec7);color:var(--warning,#7d4a00)}",
+      "refersTo": "badge-good"
+    },
+    {
+      "name": "Goal Card",
       "kind": "card",
-      "refersTo": "card",
-      "description": "One goal and its progress.",
-      "html": "<article class=\"ds-goal\"><h3>Carro novo</h3><svg viewBox=\"0 0 100 100\" width=\"120\" height=\"120\" aria-hidden=\"true\"><circle class=\"ds-track\" cx=\"50\" cy=\"50\" r=\"44\"/><circle class=\"ds-fill\" cx=\"50\" cy=\"50\" r=\"44\" pathLength=\"100\" stroke-dasharray=\"54.5 100\" transform=\"rotate(-90 50 50)\"/><text x=\"50\" y=\"56\" text-anchor=\"middle\">54,5%</text></svg><strong>€ 12.000,00</strong><span>de € 22.000</span></article>",
-      "css": ".ds-goal { display: grid; justify-items: center; gap: 8px; width: 232px; padding: 24px; border: 1px solid #e2e5eb; border-radius: 16px; background: #fff; color: #111827; font-family: system-ui, sans-serif; } .ds-goal:hover { border-color: #c9ced8; box-shadow: 0 10px 24px -18px rgb(17 24 39 / .35); } .ds-goal h3 { margin: 0; font-size: 16px; } .ds-goal circle { fill: none; stroke-width: 10; } .ds-track { stroke: #eceef2; } .ds-fill { stroke: #2563eb; stroke-linecap: round; } .ds-goal text { font: 700 20px system-ui, sans-serif; fill: #111827; } .ds-goal strong { font-size: 24px; } .ds-goal span { color: #4b5565; font-size: 14px; }"
+      "description": "One savings goal, with progress as ticks.",
+      "html": "<article class=\"ds-goal\"><h3>Carro novo</h3><p><b>12.000,00 €</b> <small>de 22.000 €</small></p><div class=\"ds-ticks\" role=\"img\" aria-label=\"54,5% da meta\"><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on last\"></i><i class=\"\"></i><i class=\"\"></i><i class=\"\"></i><i class=\"\"></i><i class=\"\"></i><i class=\"\"></i><i class=\"\"></i><i class=\"\"></i><i class=\"\"></i><i class=\"\"></i><i class=\"\"></i><i class=\"\"></i><i class=\"\"></i></div><button>Faltam <strong>100,00 €</strong> em novembro <span>+</span></button></article>",
+      "css": ".ds-goal{font-family:var(--font,'Urbanist Variable',system-ui,sans-serif);display:flex;flex-direction:column;gap:12px;max-width:330px;padding:16px 24px;border:1px solid rgb(255 255 255/.95);border-radius:24px;background:linear-gradient(165deg,rgb(255 255 255/.95),rgb(255 255 255/.86));backdrop-filter:blur(28px) saturate(1.5);box-shadow:inset 0 1px 0 rgb(255 255 255/.7),0 18px 40px -28px rgb(4 40 54/.55);color:#12181c;transition:translate .2s cubic-bezier(.2,.8,.2,1)}.ds-goal:hover{translate:0 -3px}.ds-goal h3{margin:0;font-size:16px;font-weight:600}.ds-goal p{margin:0}.ds-goal b{font-size:30px;font-weight:500;font-variant-numeric:tabular-nums}.ds-goal small{color:#48545b;font-size:14px}.ds-ticks{display:flex;justify-content:space-between;align-items:flex-end;height:30px}.ds-ticks i{width:2px;height:22px;border-radius:2px;background:rgb(18 40 50/.17)}.ds-ticks i.on{background:#2b6a43}.ds-ticks i.last{width:3px;height:30px}.ds-goal button{font-family:var(--font,'Urbanist Variable',system-ui,sans-serif);display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:4px 12px 4px 16px;border:0;border-radius:999px;background:#fdeec7;color:#7d4a00;font-size:14px}.ds-goal button:focus-visible{outline:2px solid #0a6580;outline-offset:2px}",
+      "refersTo": "card"
     }
   ],
   "narrative": {
-    "northStar": "The familiar finance app, done carefully",
-    "overview": "The category standard, played straight: white cards on a cool light grey, one blue for actions and\nprogress, and conventions people already know. Revolut sets the level of finish. Its brand, colours and\nassets are not used. Light theme only.\n\nGoals lead. Balances are compact and supporting. Colour appears where it means something.",
+    "northStar": "Frosted glass over the wallpaper",
+    "overview": "A wallpaper of teal glass ribbons and an orange disc fills the top of each screen. Two materials sit on it: clear, slightly tinted glass for what belongs to the wallpaper (menu, filters, the tray around the free amount), and nearly white frosted cards for what is read. Everything pressed is a pill or a circle.\n\nFigures are large, thin and tabular, and data is drawn in marks: rows of ticks, fields of dots, a ruler. Light and dark share the same structure. The look follows a reference the user chose, the Payrix web finance dashboard by RonDesignLab, for composition and style only.\n\nGoals lead. Balances support them. Colour on a card means something.",
     "keyCharacteristics": [
-      "Flat white cards with a thin border, on a grey ground",
-      "One action colour; violet only for what is private",
-      "Amounts in tabular figures, large and bold",
-      "Side menu on computers, bottom bar on phones, the same job on both"
+      "Wallpaper behind, clear glass on it, white frosted cards for content",
+      "Pills and circles for controls; the current choice is a solid pale pill",
+      "One typeface, Urbanist, with large light-weight figures",
+      "Ticks, dots and a ruler in place of rings and filled bars",
+      "Menu across the top on computers, a floating bar at the bottom on phones",
+      "Light and dark, following the system or the person's choice"
     ],
     "rules": [
       {
         "name": "The Private Violet Rule",
-        "body": "Violet marks privacy and nothing else, and never alone: it comes with the words \"Só você\" or a dashed edge.",
+        "body": "Violet marks privacy and nothing else, and never alone: it comes with the words \"Só você\" or \"Pessoal\", or a dashed edge beside them.",
         "section": "colors"
       },
       {
@@ -521,22 +1352,37 @@
         "section": "colors"
       },
       {
+        "name": "The Two Glasses Rule",
+        "body": "Clear glass holds white text and sits on the wallpaper. Frosted white (dark smoke in the dark theme) holds ink and anything that has to be read. Long text never goes on clear glass.",
+        "section": "colors"
+      },
+      {
         "name": "The Steady Figures Rule",
         "body": "Any amount that is compared or updated uses tabular numerals.",
         "section": "typography"
+      },
+      {
+        "name": "The Own Layer Rule",
+        "body": "Every frosted pane stacks on its own. A menu that opens from inside one lifts that whole block above its neighbours, and menus are opaque.",
+        "section": "elevation"
       }
     ],
     "dos": [
-      "Do keep blue for actions and progress, and violet for what is private.",
-      "Do say in words what others can see wherever private and shared goals meet.",
-      "Do pair every state colour with an icon or text.",
-      "Do keep touch targets at 44px on phones."
+      "**Do** keep violet for what is private, and red, green and amber for state and data.",
+      "**Do** say in words what others can see wherever private and shared goals meet.",
+      "**Do** pair every state colour with an icon or text.",
+      "**Do** keep touch targets at 44px on phones.",
+      "**Do** keep white text over the darker parts of the wallpaper or on a stronger tint, at 4.5:1 for small text.",
+      "**Do** give icon-only controls a name and a tooltip.",
+      "**Do** check both themes."
     ],
     "donts": [
-      "Don't add celebration, mascots or decoration around the numbers.",
-      "Don't crowd a screen: the user rejected too much information.",
-      "Don't copy Revolut's brand, colours or assets.",
-      "Don't use a coloured bar down one side of a card."
+      "**Don't** add celebration or mascots around the numbers.",
+      "**Don't** crowd a screen: the user rejected too much information.",
+      "**Don't** copy the reference's brand, wallpaper render or other assets; the wallpaper here is drawn by `scripts/wallpaper.mjs`.",
+      "**Don't** draw a control that suggests an ability the product lacks, such as an assistant.",
+      "**Don't** use a coloured bar down one side of a card.",
+      "**Don't** put a see-through menu over cards."
     ]
   }
 }

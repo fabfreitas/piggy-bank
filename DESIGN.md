@@ -1,88 +1,139 @@
 ---
 name: Piggy Bank
-description: Savings goals for a household, in the familiar form of a finance app
+description: Savings goals for a household, as frosted glass over a wallpaper of teal ribbons and orange
 colors:
-  primary: "#2563eb"
-  primary-hover: "#1d4ed8"
-  primary-soft: "#eaf1fe"
-  on-primary: "#ffffff"
-  private: "#6d28d9"
-  private-soft: "#f4f0ff"
-  ground: "#f3f4f6"
-  surface: "#eceef2"
-  card: "#ffffff"
-  ink: "#111827"
-  muted: "#4b5565"
-  line: "#e2e5eb"
-  line-strong: "#c9ced8"
-  line-control: "#868e9f"
-  critical: "#b42318"
-  critical-hover: "#912018"
-  critical-soft: "#fee9e7"
-  warning: "#854a0e"
-  warning-soft: "#fdf0cd"
-  good: "#146c36"
-  good-soft: "#def7e7"
-  data-available: "#c2680a"
-  data-global: "#111827"
-  selection: "#c8dafd"
+  ground: "#c2cdcd"
+  solid: "#ffffff"
+  pill: "#ffffff"
+  on-pill: "#12181c"
+  ink: "#12181c"
+  muted: "#48545b"
+  surface: "rgb(18 40 50 / .07)"
+  card: "rgb(255 255 255 / .9)"
+  card-edge: "rgb(255 255 255 / .95)"
+  line: "rgb(18 40 50 / .12)"
+  line-strong: "rgb(18 40 50 / .22)"
+  line-control: "#7a878e"
+  accent: "#0a6580"
+  accent-hover: "#075064"
+  accent-soft: "#dcf0f5"
+  on-accent: "#ffffff"
+  glass: "rgb(2 52 70 / .24)"
+  glass-hover: "rgb(2 52 70 / .4)"
+  glass-edge: "rgb(255 255 255 / .46)"
+  on-glass: "#ffffff"
+  private: "#6425c9"
+  private-soft: "#efe8ff"
+  critical: "#a81f27"
+  critical-hover: "#8c161d"
+  critical-soft: "#fde7e8"
+  warning: "#7d4a00"
+  warning-soft: "#fdeec7"
+  good: "#1d6638"
+  good-soft: "#dff4e6"
+  signal-red: "#c9252f"
+  data-in: "#2b6a43"
+  data-out: "#d23039"
+  data-allocated: "#0a6580"
+  data-available: "#b96108"
+  data-global: "#12181c"
+  data-fourth: "#b97400"
+  tick: "rgb(18 40 50 / .17)"
+  sky-shade: "rgb(2 46 64 / .3)"
+  sky-teal: "#2f9db9"
+  disc-orange: "#f9930c"
+  dark-ground: "#0a1114"
+  dark-solid: "#17252b"
+  dark-pill: "#e8f5f8"
+  dark-on-pill: "#0b171b"
+  dark-ink: "#edf6f8"
+  dark-muted: "#a9bec6"
+  dark-surface: "rgb(255 255 255 / .08)"
+  dark-card: "rgb(19 31 37 / .86)"
+  dark-card-edge: "rgb(255 255 255 / .12)"
+  dark-line: "rgb(255 255 255 / .11)"
+  dark-line-strong: "rgb(255 255 255 / .22)"
+  dark-line-control: "#6d858f"
+  dark-accent: "#74d5ec"
+  dark-accent-hover: "#9be3f4"
+  dark-accent-soft: "#123540"
+  dark-on-accent: "#04222b"
+  dark-glass: "rgb(0 22 30 / .34)"
+  dark-glass-hover: "rgb(0 22 30 / .55)"
+  dark-glass-edge: "rgb(255 255 255 / .22)"
+  dark-private: "#c6abff"
+  dark-private-soft: "#281d46"
+  dark-critical: "#ff9ea2"
+  dark-critical-hover: "#ffbabd"
+  dark-critical-soft: "#43191e"
+  dark-warning: "#f4c463"
+  dark-warning-soft: "#3a2a0a"
+  dark-good: "#86e0a4"
+  dark-good-soft: "#11351f"
+  dark-data-in: "#6cc98c"
+  dark-data-out: "#ff7a81"
+  dark-data-allocated: "#74d5ec"
+  dark-data-available: "#f0a04a"
+  dark-data-global: "#edf6f8"
+  dark-data-fourth: "#eeb04a"
+  dark-tick: "rgb(255 255 255 / .18)"
+  dark-sky-shade: "rgb(0 14 20 / .18)"
 typography:
-  headline:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "clamp(26px, 0.8vw + 22px, 32px)"
-    fontWeight: 700
-    lineHeight: 1.15
-    letterSpacing: "-0.025em"
-  title:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "18px"
-    fontWeight: 700
-    lineHeight: 1.3
+  display:
+    fontFamily: "'Urbanist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "clamp(36px, 2.6vw + 22px, 58px)"
+    fontWeight: 400
+    lineHeight: 1.05
     letterSpacing: "-0.015em"
-  figure:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "clamp(22px, 1vw + 16px, 30px)"
-    fontWeight: 700
-    lineHeight: 1.15
-    letterSpacing: "-0.025em"
+  amount-hero:
+    fontFamily: "'Urbanist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "clamp(32px, 1.4vw + 22px, 46px)"
+    fontWeight: 500
+    lineHeight: 1.1
     fontFeature: "tnum"
+  amount:
+    fontFamily: "'Urbanist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "30px"
+    fontWeight: 500
+    lineHeight: 1.15
+    fontFeature: "tnum"
+  headline:
+    fontFamily: "'Urbanist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "18px"
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: "-0.01em"
+  title:
+    fontFamily: "'Urbanist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "16px"
+    fontWeight: 600
+    lineHeight: 1.35
   body:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+    fontFamily: "'Urbanist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.5
-  label:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "14px"
-    fontWeight: 600
-    lineHeight: 1.4
   control:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+    fontFamily: "'Urbanist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
     fontSize: "15px"
     fontWeight: 600
     lineHeight: 1.2
+  label:
+    fontFamily: "'Urbanist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "14px"
+    fontWeight: 600
   caption:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+    fontFamily: "'Urbanist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
     fontSize: "13px"
     fontWeight: 600
-    lineHeight: 1.4
-  amount:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "24px"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "-0.02em"
-    fontFeature: "tnum"
-  amount-compact:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "20px"
-    fontWeight: 700
-    lineHeight: 1.2
-    fontFeature: "tnum"
 rounded:
-  sm: "10px"
-  md: "12px"
-  lg: "16px"
+  sm: "14px"
+  md: "18px"
+  inset: "22px"
+  lg: "24px"
+  dialog: "28px"
+  tray: "30px"
+  floating: "32px"
   pill: "999px"
 spacing:
   "1": "4px"
@@ -97,32 +148,57 @@ components:
   button:
     backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
+    typography: "{typography.control}"
+    rounded: "{rounded.pill}"
     padding: "0 24px"
     height: "44px"
   button-hover:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.accent-soft}"
   button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    rounded: "{rounded.sm}"
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.pill}"
     padding: "0 24px"
     height: "44px"
   button-primary-hover:
-    backgroundColor: "{colors.primary-hover}"
-  button-danger:
-    backgroundColor: "{colors.critical}"
-    textColor: "{colors.on-primary}"
-  input:
+    backgroundColor: "{colors.accent-hover}"
+  button-on-sky:
+    backgroundColor: "{colors.glass-hover}"
+    textColor: "{colors.on-glass}"
+    rounded: "{rounded.pill}"
+    height: "44px"
+  button-on-sky-primary:
+    backgroundColor: "{colors.pill}"
+    textColor: "{colors.on-pill}"
+    rounded: "{rounded.pill}"
+    height: "44px"
+  orb:
+    backgroundColor: "{colors.glass}"
+    textColor: "{colors.on-glass}"
+    rounded: "{rounded.pill}"
+    size: "44px"
+  nav-item-current:
+    backgroundColor: "{colors.pill}"
+    textColor: "{colors.on-pill}"
+    rounded: "{rounded.pill}"
+    padding: "0 24px"
+    height: "44px"
+  tray:
+    backgroundColor: "{colors.glass}"
+    textColor: "{colors.on-glass}"
+    rounded: "{rounded.tray}"
+    padding: "10px"
+  card:
     backgroundColor: "{colors.card}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "24px"
+  input:
+    backgroundColor: "{colors.solid}"
     textColor: "{colors.ink}"
     rounded: "{rounded.sm}"
     padding: "8px 12px"
     height: "44px"
-  card:
-    backgroundColor: "{colors.card}"
-    rounded: "{rounded.lg}"
-    padding: "24px"
   badge-good:
     backgroundColor: "{colors.good-soft}"
     textColor: "{colors.good}"
@@ -133,151 +209,222 @@ components:
     textColor: "{colors.warning}"
     rounded: "{rounded.pill}"
     padding: "2px 8px"
-  nav-item-current:
-    backgroundColor: "{colors.primary-soft}"
-    textColor: "{colors.primary-hover}"
-    rounded: "{rounded.sm}"
-    height: "44px"
+  goal-due:
+    backgroundColor: "{colors.warning-soft}"
+    textColor: "{colors.warning}"
+    rounded: "{rounded.pill}"
+    padding: "4px 12px 4px 16px"
+    height: "40px"
+  theme-toggle:
+    textColor: "{colors.muted}"
+    rounded: "{rounded.pill}"
+    size: "30px"
+  theme-toggle-selected:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
 ---
 
 # Design System: Piggy Bank
 
 ## Overview
 
-**Creative North Star: "The familiar finance app, done carefully"**
+**Creative North Star: "Frosted glass over the wallpaper"**
 
-The category standard, played straight: white cards on a cool light grey, one blue for actions and
-progress, and conventions people already know. Revolut sets the level of finish. Its brand, colours and
-assets are not used. Light theme only.
+A wallpaper of teal glass ribbons and an orange disc fills the top of each screen. Two materials sit on it:
+clear, slightly tinted glass for what belongs to the wallpaper (menu, filters, the tray around the free
+amount), and nearly white frosted cards for what is read. Everything pressed is a pill or a circle.
 
-Goals lead. Balances are compact and supporting. Colour appears where it means something.
+Figures are large, thin and tabular, and data is drawn in marks: rows of ticks, fields of dots, a ruler.
+Light and dark share the same structure. The look follows a reference the user chose, the Payrix web finance
+dashboard by RonDesignLab, for composition and style only.
+
+Goals lead. Balances support them. Colour on a card means something.
 
 **Key Characteristics:**
-- Flat white cards with a thin border, on a grey ground
-- One action colour; violet only for what is private
-- Amounts in tabular figures, large and bold
-- Side menu on computers, bottom bar on phones, the same job on both
+- Wallpaper behind, clear glass on it, white frosted cards for content
+- Pills and circles for controls; the current choice is a solid pale pill
+- One typeface, Urbanist, with large light-weight figures
+- Ticks, dots and a ruler in place of rings and filled bars
+- Menu across the top on computers, a floating bar at the bottom on phones
+- Light and dark, following the system or the person's choice
 
 ## Colors
 
-A neutral interface with one blue and a small set of meaningful states.
+A cool teal world with one orange note in the wallpaper, and a small set of meaningful colours on the cards.
+Each token has a `dark-` counterpart; names below are the light ones.
 
 ### Primary
-- **Action blue** (`primary`): primary buttons, links, the current menu item, goal rings, the allocated data
-  series and the free balance (in its darker hover tone).
+- **Deep teal** (`accent`): primary buttons on cards, links, focus rings, avatars, the allocated series and
+  the bottom bar's add button. Pale cyan in dark.
 
 ### Secondary
-- **Private violet** (`private`): the "Só você" heading, the dashed edge and icon of a private goal.
+- **Private violet** (`private`): the "Só você" label, the dashed edge and icon of a private goal, and private
+  money in the category field.
+
+### Tertiary
+- **Wallpaper teal** (`sky-teal`) and **disc orange** (`disc-orange`): the scene and the app icon. The orange
+  is not an interface colour.
 
 ### Neutral
-- **Cool ground** (`ground`), **well** (`surface`) and **white** (`card`): page, tracks and hovers, containers.
+- **Cool grey** (`ground`): the page below the wallpaper.
+- **Frost** (`card`, `card-edge`) and **solid** (`solid`): cards, and opaque fields, menus and sticky bars.
 - **Ink** (`ink`) and **slate** (`muted`): text and secondary text.
-- **Hairline** (`line`), **button edge** (`line-strong`), **field edge** (`line-control`, 3:1 on white).
+- **Clear glass** (`glass`, `glass-hover`, `glass-edge`, `on-glass`): tinted dark so that white holds. `sky-shade`
+  darkens the wallpaper on the side of the titles.
+- **Pale pill** (`pill`, `on-pill`): the current menu item, the chosen segment, round actions.
+- **Hairline** (`line`), **edge** (`line-strong`), **field edge** (`line-control`) and **well** (`surface`).
 
 ### State and data
 - **Good**, **warning** and **critical**, each as dark text on its own soft tint.
-- **Amber** (`data-available`) and **ink** (`data-global`) complete the chart series beside the blue.
+- **Signal red** (`signal-red`): today in the week strip and the notification count.
+- **In green** (`data-in`) and **out red** (`data-out`) for movements and ticks; teal, amber and ink for the
+  chart series; `data-fourth` for a fourth category.
 
 ### Named Rules
 **The Private Violet Rule.** Violet marks privacy and nothing else, and never alone: it comes with the words
-"Só você" or a dashed edge.
+"Só você" or "Pessoal", or a dashed edge beside them.
 
 **The Action Tint Rule.** Inside a list of goals, only what asks for action is tinted.
 
+**The Two Glasses Rule.** Clear glass holds white text and sits on the wallpaper. Frosted white (dark smoke in
+the dark theme) holds ink and anything that has to be read. Long text never goes on clear glass.
+
 ## Typography
 
-**Display and body:** the system sans (`system-ui` stack). No web fonts are loaded.
+**Display and body:** Urbanist Variable, self-hosted from `@fontsource-variable/urbanist`, falling back to the
+system sans.
 
-**Character:** Plain and native. Hierarchy comes from size and weight.
+**Character:** Geometric and light. Size carries the hierarchy more than weight does.
 
 ### Hierarchy
-- **Headline** (700): the screen title.
-- **Title** (700, 18px): section headings. Groups and card names use 15px to 16px.
-- **Heading order**: a goal's name sits one level under the heading above it.
-- **Figure** (700, tabular): balances. Goal amounts are 24px, 20px on phones.
+- **Display** (400): the screen title, on the wallpaper in white. 34px on the phone overview.
+- **Hero amount** (500, tabular): the free amount. 34px on phones.
+- **Amount** (500, tabular): the figure that leads a card; 34px for the global balance, 26px on phones. The
+  figure on a detail screen runs from 34px to 48px.
+- **Headline** (600, 18px) and **Title** (600, 16px): section and card names.
 - **Body** (400, 16px, 1.5).
-- **Label** (600, 14px): field labels and balance names. Secondary text is 14px at 400; badges are 13px.
+- **Control** (600, 15px), **Label** (600, 14px) and **Caption** (600, 13px).
 
 ### Named Rules
 **The Steady Figures Rule.** Any amount that is compared or updated uses tabular numerals.
 
 ## Layout
 
-A 256px fixed side menu, a 72px top bar and a content column of at most 1200px, spaced on a 4/8 scale.
+A content column of at most 1440px, spaced on a 4/8 scale, under a 92px top bar. The bar has the mark at the
+left, the menu centred and plan, settings, notifications, space and account at the right. It scrolls with the
+page and gains a dark teal body once the wallpaper is left behind (where scroll-driven animation exists and
+motion is allowed).
 
-The overview runs in one column: title and actions, a one-line notice, a strip of three balances, goals,
-then money sources. Goals form a grid with a minimum card width of 232px. From 960px to 1279px, and below
-640px, each goal becomes a short row with its ring on the left, at least 300px wide, and the header actions
-stay on one line.
+The overview is a four-column grid: title and free-amount tray in the first column, the goal filter centred,
+the week and latest movements in the fourth, then goals and charts in three columns beside a tall global
+balance card. Goals form a grid with a minimum card width of 290px, and the chart cards continue it. A bar
+with shortcuts and search floats at the foot.
 
-Below 960px the side menu gives way to a bottom bar with a central add button, and header actions move
-behind it; only the step that unblocks an empty space stays in view. Below 720px tables become one block per
-row. Below 640px the free amount leads the balance strip, the other two share the line under it, and the space
-picker shows the name alone, beside the mark. At 359px and below, secondary notes, source icons and the account menu give up their
-room; the account stays under "Mais".
+Other screens put the title and its actions on a 360px band of wallpaper, then cards.
+
+Below 1280px the overview has three columns and the logo drops its name. Below 960px it becomes one column, the
+top menu gives way to a floating bottom bar with a central add button, the search bar is hidden and the plan
+reminder appears above the goals. Below 720px tables become one block per row. Below 640px the round actions
+under the free amount are left to the add button, except the one that sets a missing global balance, and goals
+start on the first screen. At 359px and below the account menu gives up its room; it stays under "Mais".
 
 ## Elevation & Depth
 
-Flat. Depth comes from white on grey and thin borders. Shadows are soft, offset and tied to state or to
-something that floats.
+Layered. Depth comes from the wallpaper showing through blur, then from soft, offset shadows tinted deep teal.
 
 ### Shadow Vocabulary
-- **Float** (`0 12px 32px -12px rgb(17 24 39 / .28)`): menus and popovers.
-- **Card hover** (`0 10px 24px -18px rgb(17 24 39 / .35)`): a goal card under the pointer.
+- **Lift** (`inset 0 1px 0 rgb(255 255 255 / .7), 0 18px 40px -28px rgb(4 40 54 / .55)`): cards at rest.
+- **Float** (`0 20px 44px -18px rgb(4 30 42 / .45)`): menus, dialogs, toasts and the floating bars.
+- **Tray** (`inset 0 1px 0 rgb(255 255 255 / .3), 0 22px 40px -30px rgb(2 30 42 / .7)`): the clear tray.
+- **Frost** (`blur(28px) saturate(1.5)`): behind frosted cards. Clear glass uses `blur(12px)` to `blur(14px)`.
+
+The dark theme keeps the roles with a fainter top light and black shadows.
+
+### Named Rules
+**The Own Layer Rule.** Every frosted pane stacks on its own. A menu that opens from inside one lifts that
+whole block above its neighbours, and menus are opaque.
 
 ## Shapes
 
-Gently rounded: 10px for controls, 12px for tinted strips and icon tiles, 16px for cards and dialogs, full
-pills for badges and progress bars. Borders are 1px and go all the way round. A private goal has a 1.5px
-dashed border.
+Round. Controls are full pills or circles. Fields, small tiles and alerts have 14px corners, rows in dialogs
+18px, cards set inside glass 22px, cards 24px, dialogs 28px, the tray 30px, floating bars and the sign-in card
+32px. Edges are 1px and go all the way round. A private goal has a 1.5px dashed edge.
 
 ## Components
 
 ### Buttons
-An action that cannot run is left out of the overview header and the bottom bar; the quick-action dialog lists
-it with its reason. At least 44px tall, 600 weight, 10px radius. Primary is solid blue; the others are white with an edge.
-Hover darkens the fill, press scales to 0.98, disabled fades to 55%. The small size is 36px on computers
-and 44px on phones.
+At least 44px tall, 600 weight, pill. On a card the primary is solid teal and the others frosted with an edge.
+On the wallpaper the primary is the pale pill and the others tinted glass. Hover tints, press scales to 0.98,
+disabled fades to 55%. The small size is 36px on computers and 44px on phones.
+
+### Round actions
+A 44px pale circle with its name under it in white, on the tray. An **orb** is a 44px glass circle with an
+icon, and always has an accessible name and a tooltip. An action that cannot run is left out.
 
 ### Cards / Containers
-White, 1px hairline, 16px radius, 24px padding (16px on phones). No card inside a card.
+Frosted white, 1px pale edge, Lift shadow, 24px radius. Panels have 24px padding (16px on phones); overview
+cards 16px by 24px. The clear tray is the one container that holds cards. A card that opens another screen shows an arrow at its top right.
 
 ### Inputs / Fields
-44px, 16px text, field edge, 2px blue focus outline with 2px offset. Errors turn the edge critical and name
-the problem below.
+44px, 16px text, opaque, field edge, 14px radius (pills among filters), 2px teal focus outline with 2px
+offset. Errors turn the edge critical and name the problem below.
 
 ### Navigation
-Icon and label. The current item sits on a soft blue highlight that travels between screens and stays
-still when reduced motion is requested.
+On computers, icon circles; the current screen opens into a pale pill with its name, and the others keep
+theirs for screen readers and tooltips. On phones, icon and label in a floating bar. The pale highlight
+travels between screens and stays still when reduced motion is requested.
+
+### Segmented control
+A pill track with a pale pill for the choice. On the wallpaper the track is clear glass.
+
+### Theme toggle
+In the account menu: three 30px circles with icons alone (system, light, dark), quieter than the menu items,
+the chosen one on a faint circle with an edge. Below 960px each keeps a 44px touch target. In Settings the
+same choice is full width with names.
+
+### Menus and dialogs
+Opaque or nearly so, large radius, Float shadow. Below 960px the menus of the top bar span the width; on phones
+dialogs rise from the bottom.
 
 ### Badges
-Pill, 13px, 600. State badges carry an icon and words, never colour alone.
+Pill, 13px, 600. State badges carry an icon and words, never colour alone. Inside a goal card they lose their
+fill and keep icon and words.
 
 ### Goal card
-The signature. Icon and name, a progress ring with its percentage, the amount, the target, date and pace
-("No ritmo" or "Atrasado"). The foot holds one monthly figure, never two: a tinted strip with what this month
-lacks and the way to add it, or else the monthly amount needed, directly under the figures. Members show on
-every shared goal, at the bottom. Where the person cannot add, the missing amount is plain text. In the short
-row the strip's button is the plus alone and "Precisa de" takes its own line above the monthly amount. The tall
-card has a 104px ring and 16px by 24px padding.
-The whole card opens the goal. Without a target, the goal's icon takes the ring's place and is not repeated
-beside the name; on a private goal it is violet. The ring fills in blue, turns green when complete, and
-sweeps to a new value in 0.7s.
+Icon and name with the add and open marks, the amount with its target, the state at the right, a row of ticks,
+the date and, on shared goals, the members. The foot holds one monthly line: what this month lacks, as a tinted
+pill that adds it, or else the monthly amount needed. The whole card opens the goal and rises 3px under the
+pointer. A goal without a target says so over a short faint rule.
 
-### Balance strip
-One bordered block divided into free, set aside and global balance. A negative free amount turns its cell
-critical.
+### Ticks, dots and ruler
+**Ticks:** 40 thin marks; the filled ones green, the last one taller under its percentage; red when the amount
+set aside passes the global balance. Table progress uses the same texture. **Dots:** one field of dots per
+category, width by share, with percentage and legend. **Ruler:** short rules down the global balance card with
+one red mark for the total held in sources. Each has its figure in text for screen readers or beside it.
+
+### Overview bar
+Shortcut pills over a search field with round buttons. It finds goals, sources and screens. It is a search,
+not an assistant.
+
+### App icon
+A frosted glass piggy bank with teal slot and eye on a glossy orange tile.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep blue for actions and progress, and violet for what is private.
+- **Do** keep violet for what is private, and red, green and amber for state and data.
 - **Do** say in words what others can see wherever private and shared goals meet.
 - **Do** pair every state colour with an icon or text.
 - **Do** keep touch targets at 44px on phones.
+- **Do** keep white text over the darker parts of the wallpaper or on a stronger tint, at 4.5:1 for small text.
+- **Do** give icon-only controls a name and a tooltip.
+- **Do** check both themes.
 
 ### Don't:
-- **Don't** add celebration, mascots or decoration around the numbers.
+- **Don't** add celebration or mascots around the numbers.
 - **Don't** crowd a screen: the user rejected too much information.
-- **Don't** copy Revolut's brand, colours or assets.
+- **Don't** copy the reference's brand, wallpaper render or other assets; the wallpaper here is drawn by
+  `scripts/wallpaper.mjs`.
+- **Don't** draw a control that suggests an ability the product lacks, such as an assistant.
 - **Don't** use a coloured bar down one side of a card.
+- **Don't** put a see-through menu over cards.
