@@ -84,7 +84,7 @@ export function PiggyCard({ piggy, heading: Heading = 'h3' }: { piggy: Piggy; he
 }
 
 export const ENTRY_GROUPS = {
-  global: 'Saldo global',
+  global: 'Saldo global (antigo)',
   money: 'Entradas, retiradas e gastos',
   transfer: 'Transferências',
   source: 'Saldos das fontes',

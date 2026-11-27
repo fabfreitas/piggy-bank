@@ -25,11 +25,11 @@ mock browser bar around it is not part of the app.
 | Reference | Piggy Bank |
 |---|---|
 | Top menu pill and round buttons | Screens; plan, settings, notifications, space and account at the end |
-| Title and account value card | Free amount, with add, transfer and update balances |
+| Title and account value card | Free amount, with add, transfer and update a source |
 | Day / week / month | All / household / only you |
 | Calendar and transactions | Current week and the latest three movements |
 | Chart cards | Goals first (progress as ticks), then set aside, last seven days, by category |
-| Budget ruler | Global balance against sources, then where the money is |
+| Budget ruler | Set aside against the sources total, then where the money is |
 | Assistant bar | Shortcuts and a search of goals, sources and screens (no assistant exists) |
 
 Phones keep the bottom bar; goals stay on the first screen.
@@ -51,7 +51,7 @@ and a ruler; green, red and violet only with meaning.
 STORY: See what is free, act on it, read each goal's progress and what the month lacks.
 
 FIRST VIEWPORT: Menu across the top; large thin title with the free-amount tray at left; filter centred; week and
-movements at right; goal cards starting below, global balance tall at right; floating bar at the foot.
+movements at right; goal cards starting below, sources total tall at right; floating bar at the foot.
 
 FORM: the reference above. seed: none (pinned): "deve ficar exatamente como está na imagem"
 

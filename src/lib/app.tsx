@@ -4,7 +4,6 @@ import type { Session, Snapshot, User } from '../../shared/types.ts';
 
 export type Action =
   | { type: 'quick' }
-  | { type: 'global' }
   | { type: 'piggy-new'; ownership?: 'personal' | 'shared' }
   | { type: 'piggy-edit'; piggyId: string }
   | { type: 'piggy-duplicate'; piggyId: string }
@@ -17,6 +16,7 @@ export type Action =
   | { type: 'source-new' }
   | { type: 'source-edit'; sourceId: string }
   | { type: 'source-balance'; sourceId?: string }
+  | { type: 'source-archive'; sourceId: string }
   | { type: 'space-new' };
 
 export interface AppState {

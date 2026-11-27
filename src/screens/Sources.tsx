@@ -26,10 +26,13 @@ export function Sources() {
     .map((t) => ({ t, total: sum(own.filter((s) => s.type === t).map((s) => s.balanceMinor)) }))
     .filter((x) => x.total > 0).sort((a, b) => b.total - a.total);
   const household = snap.space.kind === 'household';
+  const bars = byType.map((x) => ({ label: SOURCE_TYPES[x.t] as string, value: x.total }));
+  if (summary.hiddenSourcesMinor > 0) bars.push({ label: 'Fontes que você não vê', value: summary.hiddenSourcesMinor });
 
   return (
     <>
-      <PageHeader title="Fontes financeiras" intro="Onde o dinheiro está. Atualizar uma fonte não mexe em cofrinhos nem no saldo global.">
+      <PageHeader title="Fontes financeiras"
+        intro={`Onde o dinheiro está. A soma das fontes ativas em ${snap.space.currency}, menos o que está nos cofrinhos, é o disponível.`}>
         {snap.me.permissions.includes('manageSources') && (
           <ActionButton action={{ type: 'source-new' }} primary><Plus aria-hidden="true" />Adicionar fonte</ActionButton>
         )}
@@ -38,20 +41,18 @@ export function Sources() {
       <div className="columns">
         <Panel title="Total nas fontes" className="span-5">
           <p className="figure">{money(summary.sourcesMinor)}</p>
+          {summary.hiddenSourcesMinor > 0 && <p>Inclui <strong>{money(summary.hiddenSourcesMinor)}</strong> em fontes que você não vê.</p>}
           {summary.otherCurrencies.map((c) => (
-            <p key={c.currency}>Mais <strong>{money(c.totalMinor, c.currency)}</strong> em {c.count} {c.count === 1 ? 'fonte' : 'fontes'} em {c.currency}, sem conversão.</p>
+            <p key={c.currency}>Fora do total: <strong>{money(c.totalMinor, c.currency)}</strong> em {c.count} {c.count === 1 ? 'fonte' : 'fontes'} em {c.currency}, sem conversão.</p>
           ))}
-          {summary.globalMinor !== null && (
-            <dl className="facts">
-              <div><dt>Saldo global</dt><dd>{money(summary.globalMinor)}</dd></div>
-              <div><dt>Saldo global menos fontes</dt><dd>{money(summary.globalMinor - summary.sourcesMinor, undefined, { signed: true })}</dd></div>
-            </dl>
-          )}
+          <dl className="facts">
+            <div><dt>Separado nos cofrinhos</dt><dd>{money(summary.allocatedMinor)}</dd></div>
+            <div><dt>Disponível</dt><dd className={summary.availableMinor < 0 ? 'tone-out' : undefined}>{money(summary.availableMinor)}</dd></div>
+          </dl>
         </Panel>
         <Panel title="Por tipo de fonte" className="span-7">
-          <BarList rows={byType.map((x) => ({
-            label: SOURCE_TYPES[x.t], value: x.total,
-            display: `${money(x.total)} · ${percentText(x.total, summary.sourcesMinor)}`,
+          <BarList rows={bars.map((r) => ({
+            ...r, display: `${money(r.value)} · ${percentText(r.value, summary.sourcesMinor)}`,
           }))} />
         </Panel>
       </div>
@@ -116,7 +117,7 @@ export function Sources() {
 }
 
 export function SourceDetail({ id }: { id: string }) {
-  const { snap, command, toast } = useApp();
+  const { snap, command, open, toast } = useApp();
   const { money, date } = useFormat();
   const source = snap.sources.find((s) => s.id === id);
   if (!source) {
@@ -131,6 +132,14 @@ export function SourceDetail({ id }: { id: string }) {
   const days = new Map(source.history.map((p) => [p.date, p.balanceMinor]));
   if (source.history[source.history.length - 1]!.date < snap.me.today) days.set(snap.me.today, source.balanceMinor);
   const active = source.status === 'active';
+  // Archiving asks first only when it would leave the piggy banks holding more than the sources.
+  const leavesShort = source.currency === snap.space.currency && source.balanceMinor > 0
+    && source.balanceMinor > snap.summary.availableMinor;
+  const toggle = () => {
+    if (active && leavesShort) return open({ type: 'source-archive', sourceId: id });
+    command(active ? 'source.archive' : 'source.restore', { sourceId: id },
+      `${source.name}: fonte ${active ? 'arquivada' : 'reativada'}`).catch((e) => toast(e.message));
+  };
   const facts: [string, string][] = [
     ['Instituição', source.institution || 'Não informada'],
     ['Tipo', SOURCE_TYPES[source.type]],
@@ -148,9 +157,7 @@ export function SourceDetail({ id }: { id: string }) {
           <>
             {active && <ActionButton action={{ type: 'source-balance', sourceId: id }} primary><RefreshCw aria-hidden="true" />Atualizar saldo</ActionButton>}
             <ActionButton action={{ type: 'source-edit', sourceId: id }}><PenLine aria-hidden="true" />Editar</ActionButton>
-            <button type="button" className="btn"
-              onClick={() => command(active ? 'source.archive' : 'source.restore', { sourceId: id },
-                `${source.name}: fonte ${active ? 'arquivada' : 'reativada'}`).catch((e) => toast(e.message))}>
+            <button type="button" className="btn" onClick={toggle}>
               {active ? <><Archive aria-hidden="true" />Arquivar</> : <><ArchiveRestore aria-hidden="true" />Reativar</>}
             </button>
           </>

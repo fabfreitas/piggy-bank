@@ -192,16 +192,13 @@ td .badge--warning { margin-left: var(--s-2); }
 .free--bad { background: var(--critical-soft); }
 
 .rounds { display: flex; justify-content: space-around; align-items: flex-start; gap: var(--s-2); padding: var(--s-3) var(--s-1) var(--s-1); }
-.round, .popover__button.round { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 72px; padding: 0; border: 0; background: none;
+.round { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 72px; padding: 0; border: 0; background: none;
   color: var(--on-glass); font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; }
 .round > span { display: grid; place-items: center; width: var(--control); height: var(--control); border-radius: 50%; background: var(--pill); color: var(--on-pill);
   box-shadow: 0 8px 16px -10px rgb(2 30 42 / .7); transition: transform .15s var(--ease); }
 .round:hover > span { transform: translateY(-2px); }
 .round:active > span { transform: scale(.94); }
 .round svg { width: 20px; height: 20px; }
-.rounds .popover__panel { right: auto; left: 50%; translate: -50% 0; }
-/* frosted panes each stack on their own, so an open menu lifts the whole hero over the cards below and the bar at the foot */
-.hero:has(.popover__panel) { position: relative; z-index: 20; }
 
 .overview__filter { grid-area: filter; display: flex; justify-content: center; align-items: flex-start; flex-wrap: wrap; gap: var(--s-2); padding-top: var(--s-5); }
 .overview__filter .segmented { padding: 5px; border: 1px solid var(--glass-edge); background: var(--glass); backdrop-filter: blur(12px); }
@@ -211,6 +208,9 @@ td .badge--warning { margin-left: var(--s-2); }
 /* wide screens carry the plan reminder in the bar at the foot */
 @media (min-width: 960px) { .overview__notices .plan-line { display: none; } }
 .overview__notices { grid-area: notices; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--s-2); }
+/* read over the wallpaper, so it needs a card of its own */
+.overview__notices .alert--info { background: var(--card); backdrop-filter: var(--frost); border-color: var(--card-edge); border-radius: 22px; }
+.alert__actions { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s-4); }
 .plan-line { display: flex; align-items: center; gap: var(--s-3); min-height: var(--control); padding: var(--s-2) var(--s-5); border-radius: 999px;
   background: var(--warning-soft); color: var(--warning); font-size: 15px; text-decoration: none; box-shadow: var(--lift); }
 .plan-line strong { min-width: 0; }
@@ -451,7 +451,7 @@ td .badge--warning { margin-left: var(--s-2); }
 .key { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; }
 .key--allocated { background: var(--data-allocated); }
 .key--available { background: var(--data-available); }
-.key--global { background: var(--data-global); }
+.key--sources { background: var(--data-sources); }
 
 .chart { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 .chart__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3); }
@@ -463,11 +463,11 @@ td .badge--warning { margin-left: var(--s-2); }
 .chart__grid { stroke: var(--line); }
 .chart__line { fill: none; stroke-width: 2; stroke-linejoin: round; }
 .chart__line--allocated { stroke: var(--data-allocated); }
-.chart__line--global { stroke: var(--data-global); }
+.chart__line--sources { stroke: var(--data-sources); }
 .chart__cursor { stroke: var(--line-strong); }
 .chart__dot { stroke: var(--solid); stroke-width: 2; }
 .chart__dot--allocated { fill: var(--data-allocated); }
-.chart__dot--global { fill: var(--data-global); }
+.chart__dot--sources { fill: var(--data-sources); }
 .chart__tip { position: absolute; top: var(--s-2); display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-2) var(--s-3);
   background: var(--solid); border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: 13px; pointer-events: none; white-space: nowrap; }
 .chart__tip p { display: flex; align-items: center; gap: var(--s-2); }
@@ -545,7 +545,6 @@ td .badge--warning { margin-left: var(--s-2); }
   .people-here { flex: 1; }
   .space-select { flex: 1 1 auto; max-width: none; margin-right: auto; }
   .popover__panel { position: fixed; top: var(--top); left: var(--s-4); right: var(--s-4); width: auto; max-width: none; }
-  .rounds .popover__panel { position: absolute; top: calc(100% + var(--s-2)); right: auto; left: 50%; width: max-content; max-width: calc(100vw - 32px); }
   .notices { width: auto; }
   .content { padding: var(--s-2) var(--s-4) calc(112px + env(safe-area-inset-bottom)); }
   .settings { grid-template-columns: minmax(0, 1fr); }

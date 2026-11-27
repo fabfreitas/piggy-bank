@@ -36,6 +36,9 @@ export function Transactions() {
   });
   const people = [...new Map(snap.ledger.map((e) => [e.actorId, e.actorName]))];
   const filtered = needle || group || piggy || person || from || to;
+  // The global balance is only history, so its filter shows where there is some.
+  const groups = Object.fromEntries(Object.entries(ENTRY_GROUPS)
+    .filter(([key]) => key !== 'global' || snap.ledger.some((e) => entryGroup(e) === 'global')));
 
   const download = () => {
     // Semicolons and decimal commas open cleanly in a Brazilian spreadsheet.
@@ -68,7 +71,7 @@ export function Transactions() {
         </label>
         <select aria-label="Tipo" value={group} onChange={(e) => filter({ group: e.target.value })}>
           <option value="">Todos os tipos</option>
-          {options(ENTRY_GROUPS)}
+          {options(groups)}
         </select>
         <select aria-label="Cofrinho" value={piggy} onChange={(e) => filter({ piggy: e.target.value })}>
           <option value="">Todos os cofrinhos</option>

@@ -104,7 +104,7 @@ test('the event stream needs a session and says nothing but that something happe
   assert.equal(member.response.headers.get('content-type'), 'text/event-stream');
   assert.match(member.response.headers.get('cache-control')!, /no-store/);
 
-  await h.act(h.cookies.owner, 'global.set', { spaceId: h.home, amount: '51234,56', note: 'Prêmio' });
+  await h.act(h.cookies.owner, 'source.balance', { sourceId: h.source('Wise'), balance: '5123,45', note: 'Prêmio' });
   assert.equal(await member.next(), 'change');
   assert.equal(member.text(), 'event: ready\ndata: {}\n\nevent: change\ndata: {}\n\n');
 });
@@ -144,9 +144,15 @@ test('private activity is not announced to those who cannot see it', async (t) =
   await h.act(h.cookies.member, 'piggy.update', { piggyId: id, ...piggy, name: 'Curso de pintura' });
   await onlyMember('a private piggy bank renamed');
   await h.act(h.cookies.member, 'source.create', {
-    spaceId: h.home, name: 'Lata', type: 'cash', currency: 'EUR', balance: '75', visibility: 'personal',
+    spaceId: h.home, name: 'Lata', type: 'cash', currency: 'USD', balance: '75', visibility: 'personal',
   });
-  await onlyMember('a private source added');
+  await onlyMember('a private source in another currency added');
+
+  // A private source in the space currency counts toward what everyone has available.
+  await h.act(h.cookies.member, 'source.create', {
+    spaceId: h.home, name: 'Envelope', type: 'cash', currency: 'EUR', balance: '75', visibility: 'personal',
+  });
+  for (const stream of [owner, member, viewer]) assert.equal(await stream.next(), 'change');
 
   // Money set aside in private does change what others have available.
   await h.act(h.cookies.member, 'piggy.allocate', { piggyId: id, amount: '40' });
@@ -154,7 +160,7 @@ test('private activity is not announced to those who cannot see it', async (t) =
 
   // Nothing in one person's own space reaches anyone else.
   const own = get(h.db, `SELECT id FROM spaces WHERE kind = 'personal' AND created_by = ?`, h.owner.id)!.id as string;
-  await h.act(h.cookies.owner, 'global.set', { spaceId: own, amount: '7000' });
+  await h.act(h.cookies.owner, 'source.create', { spaceId: own, name: 'Outra', type: 'cash', currency: 'EUR', balance: '70' });
   assert.equal(await owner.next(), 'change');
   assert.equal(await member.quiet(), null);
   assert.equal(await viewer.quiet(), null);
@@ -164,7 +170,7 @@ test('a refused request announces nothing', async (t) => {
   const h = await house(t);
   const owner = await h.listen(h.cookies.owner);
   await h.act(h.cookies.owner, 'piggy.allocate', { piggyId: h.piggy('Carro novo'), amount: '999999' }, 409);
-  await h.act(h.cookies.viewer, 'global.set', { spaceId: h.home, amount: '1' }, 403);
+  await h.act(h.cookies.viewer, 'source.balance', { sourceId: h.source('Wise'), balance: '1' }, 403);
   assert.equal(await owner.quiet(), null);
 });
 
@@ -178,14 +184,19 @@ test('permissions that change are announced, and what was lost stays unannounced
   });
   assert.equal(await viewer.next(), 'change');
   assert.equal(await owner.next(), 'change');
-  await h.act(h.cookies.owner, 'source.balance', { sourceId: h.source('Wise'), balance: '3200' });
+  // Without seeing sources, a new name for one is nothing to them.
+  await h.act(h.cookies.owner, 'source.update', { sourceId: h.source('Wise'), name: 'Wise', institution: 'Outra', type: 'bank' });
   assert.equal(await owner.next(), 'change');
   assert.equal(await viewer.quiet(), null);
+  // Its balance moves what they have available.
+  await h.act(h.cookies.owner, 'source.balance', { sourceId: h.source('Wise'), balance: '3900' });
+  assert.equal(await owner.next(), 'change');
+  assert.equal(await viewer.next(), 'change');
 
   await h.act(h.cookies.owner, 'member.remove', { spaceId: h.home, userId: h.viewer.id });
   assert.equal(await viewer.next(), 'change', 'to leave the space on screen');
   assert.equal(await owner.next(), 'change');
-  await h.act(h.cookies.owner, 'global.set', { spaceId: h.home, amount: '52000' });
+  await h.act(h.cookies.owner, 'source.balance', { sourceId: h.source('Wise'), balance: '5800' });
   assert.equal(await owner.next(), 'change');
   assert.equal(await viewer.quiet(), null);
 
@@ -285,13 +296,13 @@ test('a support screen is logged once for each opening, however often it refresh
   const s = await support(t);
   assert.equal((await s.open()).status, 200);
   assert.equal(s.visits(), 1);
-  await s.act(s.cookies.owner, 'global.set', { spaceId: s.home, amount: '53000' });
+  await s.act(s.cookies.owner, 'source.balance', { sourceId: s.source('Wise'), balance: '6800' });
   for (let i = 0; i < 3; i += 1) {
     const response = await s.refresh();
     assert.equal(response.status, 200);
-    const seen = await response.json() as { me: { readOnly: boolean }; summary: { globalMinor: number } };
+    const seen = await response.json() as { me: { readOnly: boolean }; summary: { sourcesMinor: number } };
     assert.equal(seen.me.readOnly, true);
-    assert.equal(seen.summary.globalMinor, 5_300_000);
+    assert.equal(seen.summary.sourcesMinor, 5_300_000);
   }
   assert.equal(s.visits(), 1);
   assert.equal((await s.open()).status, 200);

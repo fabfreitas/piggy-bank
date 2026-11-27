@@ -19,13 +19,14 @@ Phone and computer matter equally. Neither is the secondary layout.
 Savings goals for a household. The most important thing a person does on opening it is **follow their
 goals**: how far each piggy bank has got, whether it is on pace, and what it still needs this month.
 
-The balance figures support that: the global balance, what is allocated to piggy banks, what is still
-available, and where the money is actually kept.
+The balance figures support that: where the money is actually kept, what is allocated to piggy banks, and
+what is still available, which is the first less the second. There is no total typed in by hand.
 
 ## Positioning
 
 - **A household with privacy.** Goals can be shared, while personal ones stay visible only to their owner.
-  Others see just the combined amount allocated to private piggy banks, so the available balance stays right.
+  Others see just the combined amount allocated to private piggy banks, and just the combined balance of the
+  sources they may not see, so the available balance stays right.
 - **Goals with pace.** Beyond progress, a goal with a target and a date shows the monthly amount needed and
   whether it is on track, and a monthly plan suggests how to distribute the available balance.
 
@@ -42,8 +43,8 @@ All current functions and financial rules stay. `README.md` is the reference for
 
 - Screens: overview, own and shared piggy banks with a detail page, monthly plan, financial sources,
   transactions, reports, settings, administration, and sign-in with first-run setup.
-- Actions: add, remove, transfer, spend, update the global balance, distribute the month's plan, archive,
-  reopen and duplicate piggy banks, manage sources, spaces, members and accounts, and open time-limited
+- Actions: add, remove, transfer, spend, distribute the month's plan, archive,
+  reopen and duplicate piggy banks, manage and update sources, spaces, members and accounts, and open time-limited
   read access to an administrator.
 - Interface text and server messages are in Brazilian Portuguese. Euros are the default currency; other
   currencies are totalled apart, without conversion.

@@ -1,12 +1,12 @@
-import { ArrowLeftRight, ArrowRight, CalendarCheck, CircleCheck, PiggyBank, Plus, RefreshCw, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, CalendarCheck, CircleCheck, Landmark, PiggyBank, Plus, RefreshCw, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { percentText } from '../../shared/money.ts';
 import type { Ownership, Piggy } from '../../shared/types.ts';
 import { ActionButton, useQuickActions } from '../components/actions.tsx';
 import { PiggyCard } from '../components/cards.tsx';
 import { Alert } from '../components/form.tsx';
-import { Dock, MoneyCard, StatCards, WeekAndRecent } from '../components/overview.tsx';
-import { Empty, Popover, Segmented, useTitle } from '../components/ui.tsx';
+import { Dock, lastUpdate, MoneyCard, StatCards, WeekAndRecent } from '../components/overview.tsx';
+import { Empty, Segmented, useTitle } from '../components/ui.tsx';
 import { useApp, useFormat } from '../lib/app.tsx';
 import { Link } from '../lib/router.tsx';
 import { withTransition } from '../lib/transition.ts';
@@ -20,45 +20,37 @@ const byUrgency = (a: Piggy, b: Piggy) => RANK[a.priority] - RANK[b.priority]
 
 type QuickAction = ReturnType<typeof useQuickActions>[number];
 
-/** Before anything can be set aside, the space needs its global balance. */
-function useNeedsGlobal() {
+/** Before anything can be set aside, the space needs a source that counts. */
+function useNeedsSource() {
   const { snap } = useApp();
-  return snap.summary.globalMinor === null && !snap.me.readOnly && snap.me.permissions.includes('updateGlobal');
+  return !snap.summary.hasSources && !snap.me.readOnly && snap.me.permissions.includes('manageSources');
 }
 
 /** The round buttons under the free amount; only the actions that can run are shown. */
 function HeroActions() {
-  const needsGlobal = useNeedsGlobal();
+  const { snap, open } = useApp();
+  const needsSource = useNeedsSource();
   const actions = useQuickActions();
-  const [, allocate, source, transfer, global] = actions as [QuickAction, QuickAction, QuickAction, QuickAction, QuickAction];
-  const balances = [source, global].filter((a) => a.blocked === null);
+  const [, allocate, source, transfer] = actions as [QuickAction, QuickAction, QuickAction, QuickAction];
   const button = (a: QuickAction, Icon: LucideIcon, label: string) => a.blocked === null && (
     <button type="button" className="round" onClick={a.run}>
       <span><Icon aria-hidden="true" /></span>{label}
     </button>
   );
+  const addSource = needsSource && (
+    <button type="button" className="round" onClick={() => open({ type: 'source-new' })}>
+      <span><Landmark aria-hidden="true" /></span>Adicionar fonte
+    </button>
+  );
+  // With nothing in the piggy banks either, adding a source is the only next step.
+  if (needsSource && snap.summary.allocatedMinor === 0) return <div className="rounds">{addSource}</div>;
   // Someone who may only read is not shown a row of dead buttons.
-  if (actions.every((a) => a.blocked !== null)) return null;
-  if (needsGlobal) return <div className="rounds">{button(global, Wallet, 'Definir saldo global')}</div>;
+  if (!needsSource && actions.every((a) => a.blocked !== null)) return null;
   return (
     <div className="rounds" role="group" aria-label="Ações rápidas">
       {button(allocate, Plus, 'Adicionar dinheiro')}
       {button(transfer, ArrowLeftRight, 'Transferir')}
-      {balances.length > 0 && (
-        <Popover className="round" label="Atualizar saldos"
-          button={<><span><RefreshCw aria-hidden="true" /></span>Atualizar saldos</>}>
-          {(close) => (
-            <div className="menu">
-              {balances.map((a) => (
-                <button key={a.id} type="button" onClick={() => { close(); a.run(); }}>
-                  <a.icon aria-hidden="true" />
-                  <span>{a.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </Popover>
-      )}
+      {needsSource ? addSource : button(source, RefreshCw, 'Atualizar fonte')}
     </div>
   );
 }
@@ -68,28 +60,58 @@ function Hero() {
   const { snap } = useApp();
   const { money, date } = useFormat();
   const s = snap.summary;
-  const global = s.globalMinor;
   const short = s.availableMinor < 0;
+  const updatedOn = lastUpdate(snap.sources.filter((x) => x.status === 'active' && x.currency === snap.space.currency));
   return (
     <div className="hero">
       <div className="hero__title">
-        <p>{s.globalDate ? `Saldo registrado em ${date(s.globalDate)}` : snap.space.name}</p>
+        <p>{updatedOn ? `Fontes atualizadas em ${date(updatedOn)}` : snap.space.name}</p>
         <h1>Visão geral</h1>
       </div>
       <div className="tray hero__tray">
         <dl className={`surface free${short ? ' free--bad' : ''}`}>
           <div className="free__head">
             <dt>Disponível</dt>
-            {global !== null && global > 0 && <dd>{percentText(s.allocatedMinor, global)} separado</dd>}
+            {s.sourcesMinor > 0 && <dd>{percentText(s.allocatedMinor, s.sourcesMinor)} separado</dd>}
           </div>
           <dd className="free__amount">{money(s.availableMinor)}</dd>
           <dd className="free__state">
-            {short ? 'Separado além do saldo global' : global === null ? 'Defina o saldo global primeiro' : 'Livre para separar'}
+            {short ? 'Separado além do total nas fontes' : !s.hasSources ? 'Adicione uma fonte primeiro' : 'Livre para separar'}
           </dd>
         </dl>
         <HeroActions />
       </div>
     </div>
+  );
+}
+
+/**
+ * For a space that had a hand-typed global balance: shows it next to what the
+ * sources add up to, until the two agree or the person puts the notice away.
+ * Only this browser remembers that; nothing is written.
+ */
+function PreviousGlobal() {
+  const { snap, user } = useApp();
+  const { money, date } = useFormat();
+  const key = `piggy.previous-global-dismissed.${user.id}.${snap.space.id}`;
+  const [dismissed, setDismissed] = useState(() => localStorage.getItem(key) !== null);
+  const { previousGlobal: previous, sourcesMinor } = snap.summary;
+  if (dismissed || !previous || previous.balanceMinor === sourcesMinor) return null;
+  return (
+    <Alert tone="info">
+      <p>
+        <strong>O disponível agora vem das fontes.</strong>{' '}
+        O saldo global era {money(previous.balanceMinor)} em {date(previous.date)}; as fontes somam{' '}
+        {money(sourcesMinor)}. Confira se falta alguma ou se há saldo antigo.
+      </p>
+      <div className="alert__actions">
+        <Link to="/sources" className="text-btn">Ver fontes</Link>
+        <button type="button" className="text-btn" onClick={() => {
+          localStorage.setItem(key, '1');
+          setDismissed(true);
+        }}>Dispensar aviso</button>
+      </div>
+    </Alert>
   );
 }
 
@@ -104,7 +126,7 @@ function Goals({ shown, children }: { shown: Shown; children: ReactNode }) {
     // What the household shares comes first, then what only this person sees.
     .sort((a, b) => Number(a.ownership === 'personal') - Number(b.ownership === 'personal') || byUrgency(a, b));
   const done = live.filter((p) => p.goal.completed).sort(byUrgency);
-  const needsGlobal = useNeedsGlobal();
+  const needsSource = useNeedsSource();
   const canCreate = !snap.me.readOnly
     && (snap.me.permissions.includes('createPersonal') || snap.me.permissions.includes('createShared'));
   const household = snap.space.kind === 'household';
@@ -124,7 +146,7 @@ function Goals({ shown, children }: { shown: Shown; children: ReactNode }) {
       {live.length === 0 && (
         <div className="surface">
           <Empty title="Nenhum cofrinho aqui ainda" detail="Crie um para cada meta para a qual quer guardar dinheiro.">
-            {canCreate && <ActionButton action={{ type: 'piggy-new' }} primary={!needsGlobal}>Criar cofrinho</ActionButton>}
+            {canCreate && <ActionButton action={{ type: 'piggy-new' }} primary={!needsSource}>Criar cofrinho</ActionButton>}
           </Empty>
         </div>
       )}
@@ -185,23 +207,23 @@ export function Dashboard() {
 
       <aside className="overview__side" aria-label="Semana e movimentações"><WeekAndRecent /></aside>
 
-      {(plan || short > 0) && (
-        <div className="overview__notices">
-          {plan && (
-            <Link to="/plan" className="plan-line">
-              <CalendarCheck aria-hidden="true" />
-              <strong>{plan.title}</strong>
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          )}
-          {short > 0 && (
-            <Alert tone="critical">
-              <strong>Os cofrinhos têm {money(short)} a mais que o saldo global.</strong>{' '}
-              Retire dinheiro de um cofrinho ou atualize o saldo global.
-            </Alert>
-          )}
-        </div>
-      )}
+      {/* Left empty, it takes no room. */}
+      <div className="overview__notices">
+        {plan && (
+          <Link to="/plan" className="plan-line">
+            <CalendarCheck aria-hidden="true" />
+            <strong>{plan.title}</strong>
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        )}
+        {short > 0 && (
+          <Alert tone="critical">
+            <strong>Os cofrinhos têm {money(short)} a mais que o total nas fontes.</strong>{' '}
+            Retire dinheiro de um cofrinho ou <Link to="/sources" className="text-btn">atualize as fontes</Link>.
+          </Alert>
+        )}
+        <PreviousGlobal />
+      </div>
 
       <div className="overview__main">
         <Goals shown={shown}><StatCards /></Goals>

@@ -6,7 +6,7 @@ import {
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { monthName } from '../../shared/date.ts';
 import { percentOf, percentText, sum } from '../../shared/money.ts';
-import { CATEGORIES, SOURCE_TYPES, type Category, type LedgerKind } from '../../shared/types.ts';
+import { CATEGORIES, SOURCE_TYPES, type Category, type LedgerKind, type Source } from '../../shared/types.ts';
 import { useApp, useFormat } from '../lib/app.tsx';
 import { Link, navigate } from '../lib/router.tsx';
 import { ActionButton, useQuickActions } from './actions.tsx';
@@ -90,50 +90,50 @@ export function WeekAndRecent() {
 const NAMED_SOURCES = 4;
 const RULES = 26;
 
+/** The most recent day any of these sources had its balance recorded. */
+export const lastUpdate = (sources: readonly Source[]) => sources.map((x) => x.updatedOn).sort().at(-1);
+
 /**
- * The global balance against what the visible sources hold, on a ruler, and the
- * largest of those sources.
+ * What the sources hold, how much of it is in the piggy banks, on a ruler, and
+ * the largest of the sources this person may see.
  */
 export function MoneyCard() {
   const { snap, open } = useApp();
   const { money, date } = useFormat();
   const s = snap.summary;
-  const global = s.globalMinor;
   const active = snap.sources.filter((x) => x.status === 'active');
   const local = active.filter((x) => x.currency === snap.space.currency).sort((a, b) => b.balanceMinor - a.balanceMinor);
   const named = local.length > NAMED_SOURCES ? local.slice(0, NAMED_SOURCES - 1) : local;
   const rest = local.slice(named.length);
-  const difference = global === null ? null : global - s.sourcesMinor;
-  const top = Math.max(global ?? 0, s.sourcesMinor, 1);
-  const mark = Math.round((1 - s.sourcesMinor / top) * (RULES - 1));
-  const canSetGlobal = snap.me.permissions.includes('updateGlobal');
+  const top = Math.max(s.sourcesMinor, s.allocatedMinor, 1);
+  const mark = Math.round((1 - s.allocatedMinor / top) * (RULES - 1));
+  const updatedOn = lastUpdate(local);
+  const canUpdate = !snap.me.readOnly && active.some((x) => x.canManage);
 
   return (
     <section className="surface money" aria-labelledby="money">
-      <CardHead id="money" title="Saldo global" to="/sources" label="Ver todas as fontes" />
-      <p className="big">{global === null ? 'Não definido' : money(global)}</p>
+      <CardHead id="money" title="Total nas fontes" to="/sources" label="Ver todas as fontes" />
+      <p className="big">{money(s.sourcesMinor)}</p>
       <p className="muted small money__when">
-        {s.globalDate ? `Registrado em ${date(s.globalDate)}` : 'O total que pode ser separado'}
-        {canSetGlobal && (
-          <button type="button" className="text-btn" onClick={() => open({ type: 'global' })}>
-            {global === null ? 'Definir saldo' : 'Atualizar'}
-          </button>
+        {updatedOn ? `Atualizado em ${date(updatedOn)}` : 'Menos o que está nos cofrinhos, é o disponível'}
+        {canUpdate && (
+          <button type="button" className="text-btn" onClick={() => open({ type: 'source-balance' })}>Atualizar</button>
         )}
       </p>
 
-      {s.sourceCount > 0 && (
+      {s.sourcesMinor > 0 && (
         <div className="ruler" aria-hidden="true">
           {Array.from({ length: RULES }, (_, i) => (
             <div key={i} className={i === mark ? 'ruler__mark' : undefined}>
-              {i === mark && <span>{money(s.sourcesMinor)}</span>}
+              {i === mark && <span>{money(s.allocatedMinor)}</span>}
               <i />
             </div>
           ))}
         </div>
       )}
 
-      {active.length === 0 ? (
-        <Empty title="Nenhuma fonte para mostrar" detail="Aqui aparecem as contas, carteiras e o dinheiro em espécie visíveis para você.">
+      {!s.hasSources && active.length === 0 ? (
+        <Empty title="Nenhuma fonte ainda" detail="Adicione as contas, carteiras e o dinheiro em espécie. A soma delas é o que pode ser separado.">
           {!snap.me.readOnly && snap.me.permissions.includes('manageSources')
             && <ActionButton action={{ type: 'source-new' }}>Adicionar fonte</ActionButton>}
         </Empty>
@@ -156,47 +156,52 @@ export function MoneyCard() {
                 <strong>{money(sum(rest.map((x) => x.balanceMinor)))}</strong>
               </li>
             )}
+            {s.hiddenSourcesMinor > 0 && (
+              <li>
+                <small><Landmark aria-hidden="true" />Que você não vê</small>
+                <strong>{money(s.hiddenSourcesMinor)}</strong>
+              </li>
+            )}
             {s.otherCurrencies.map((c) => (
               <li key={c.currency}>
-                <small><Landmark aria-hidden="true" /><Link to="/sources">Em {c.currency}, à parte</Link></small>
+                <small><Landmark aria-hidden="true" /><Link to="/sources">Em {c.currency}, fora do total</Link></small>
                 <strong>{money(c.totalMinor, c.currency)}</strong>
               </li>
             ))}
           </ul>
-          {s.sourceCount > 0 && (
-            <p className="money__compare">
-              Total nas fontes: <strong>{money(s.sourcesMinor)}</strong>.{' '}
-              {difference === null ? null : difference === 0
-                ? 'É igual ao saldo global.'
-                : <>O saldo global está <strong>{money(Math.abs(difference))} {difference > 0 ? 'acima' : 'abaixo'}</strong> desse total.</>}
-            </p>
-          )}
         </>
+      )}
+      {(s.hasSources || s.allocatedMinor > 0) && (
+        <p className="money__compare">
+          {s.availableMinor < 0
+            ? <>Os cofrinhos passam deste total em <strong>{money(-s.availableMinor)}</strong>.</>
+            : <>Nos cofrinhos: <strong>{money(s.allocatedMinor)}</strong>. Disponível: <strong>{money(s.availableMinor)}</strong>.</>}
+        </p>
       )}
     </section>
   );
 }
 
-/** How much of the global balance is set aside. */
+/** How much of what the sources hold is set aside. */
 function AllocatedCard() {
   const { snap } = useApp();
   const { money } = useFormat();
   const s = snap.summary;
-  const global = s.globalMinor;
-  const share = global !== null && global > 0 ? percentOf(s.allocatedMinor, global) : 0;
+  const total = s.sourcesMinor;
+  const share = total > 0 ? percentOf(s.allocatedMinor, total) : 0;
   return (
     <section className="surface stat" aria-labelledby="stat-allocated">
       <CardHead id="stat-allocated" title="Separado" to="/reports" label="Ver relatórios" />
       <div className="stat__line">
-        <p><span className="big">{money(s.allocatedMinor)}</span>{global !== null && <small> de {money(global, undefined, { whole: true })}</small>}</p>
+        <p><span className="big">{money(s.allocatedMinor)}</span>{total > 0 && <small> de {money(total, undefined, { whole: true })}</small>}</p>
         <ul className="legend">
           <li className="legend--in">Separado</li>
           <li className="legend--rest">Livre</li>
         </ul>
       </div>
-      {global !== null && global > 0 ? (
-        <Ticks percent={share} text={percentText(s.allocatedMinor, global)} label="Parte do saldo global que está separada" over={s.availableMinor < 0} />
-      ) : <p className="muted small stat__empty">Defina o saldo global para comparar.</p>}
+      {total > 0 ? (
+        <Ticks percent={share} text={percentText(s.allocatedMinor, total)} label="Parte do total nas fontes que está separada" over={s.availableMinor < 0} />
+      ) : <p className="muted small stat__empty">Adicione uma fonte para comparar.</p>}
       <p className="muted small">
         {s.hiddenAllocatedMinor > 0
           ? `Inclui ${money(s.hiddenAllocatedMinor)} em cofrinhos privados de outras pessoas`
