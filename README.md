@@ -97,8 +97,9 @@ local environment files are ignored by `.gitignore`; tests make up their own cre
 | `server/commands.ts` | Every change a user can make, with its checks |
 | `server/access.ts`, `server/snapshot.ts` | Who may see and do what |
 | `server/admin.ts` | Administration |
-| `src/` | React interface |
-| `tests/` | Money, financial rules, access control and web server tests |
+| `server/live.ts` | Telling open browsers that something changed |
+| `src/` | React interface; `src/lib/live.ts` listens for changes |
+| `tests/` | Money, financial rules, access control, web server and live update tests |
 
 ## Financial rules
 
@@ -155,6 +156,32 @@ local environment files are ignored by `.gitignore`; tests make up their own cre
 - Changing screens is animated with the browser's View Transitions, with a plain fade where those are missing
   and no animation when the system asks for reduced motion (`src/lib/transition.ts`, `src/styles/motion.css`).
 
+## Live updates
+
+A change appears in the other open browsers within a few seconds, without reloading: money, balances, piggy
+banks, sources, members, permissions and settings, whether made by a member or in the administration. Changes
+of the day or an expiry show up within about 20 seconds.
+
+- The server tells the browser over Server-Sent Events (`GET /api/events`) only that something changed. The
+  browser then asks for its data through the usual requests. Someone is told only when what they can see
+  differs, so activity private to others is not announced. (An administrator's view includes system totals
+  and the audit log, so most activity changes it.)
+- Signing out, a deactivated account, a password change on another device and an expired login end the
+  connection, and the sign-in screen appears.
+- After a network drop, a server restart or the computer sleeping, the browser connects again by itself and
+  reads what changed.
+- Only a visible tab stays connected, because browsers allow about six connections to one server over plain
+  HTTP. A hidden tab catches up when it is shown. Six or more visible windows of one browser would still use
+  them all up.
+- Open forms keep what was typed, and lists keep their filters. In forms that edit something recorded,
+  untouched fields show the new values. A confirmation tied to an amount is asked again if the amount
+  changes. A monthly distribution already edited is kept, with a button to take the new suggestion.
+- A space opened for support updates while it stays open. It is logged as one visit each time it is opened;
+  the updates of that screen are not logged again. Leaving it and opening it again, or reloading the page, is
+  a new visit. A screen still open when the server restarts is logged once more. It closes when the permission
+  ends.
+- A reverse proxy in front of the app must pass `text/event-stream` responses on without buffering them.
+
 ## Access
 
 - Permissions are enforced on the server. Private items are not sent to other people's browsers.
@@ -166,7 +193,7 @@ local environment files are ignored by `.gitignore`; tests make up their own cre
   member list (view, add and remove money, manage).
 - Administrators manage accounts, permissions, shared piggy bank access and system settings. They see no
   amounts and cannot give themselves access. A space owner can open read access for 1, 7 or 30 days;
-  each visit is logged.
+  each visit is logged (see **Live updates** for what counts as one).
 - Passwords are hashed with scrypt; sessions use an HttpOnly, SameSite=Strict cookie.
 
 ## Not included

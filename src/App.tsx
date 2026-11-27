@@ -5,6 +5,7 @@ import { More, Shell } from './components/Shell.tsx';
 import { Empty } from './components/ui.tsx';
 import { ApiError, request } from './lib/api.ts';
 import { AppContext, type Action, type AppState } from './lib/app.tsx';
+import { listenForChanges } from './lib/live.ts';
 import { jumpTo, Link, usePath } from './lib/router.tsx';
 import { withTransition } from './lib/transition.ts';
 import { Admin } from './screens/Admin.tsx';
@@ -22,6 +23,9 @@ import { Transactions } from './screens/Transactions.tsx';
 type View = { spaceId: string } | { grantId: string };
 
 const SPACE_KEY = 'piggy.space';
+
+const viewPath = (view: View) => ('grantId' in view ? `/api/support/${view.grantId}` : `/api/spaces/${view.spaceId}`);
+const SUPPORT_ENDED = 'O acesso de suporte a esse espaço terminou.';
 
 function initialView(session: Session): View {
   const saved = localStorage.getItem(SPACE_KEY);
@@ -61,22 +65,40 @@ export function App() {
   const [action, setAction] = useState<Action | null>(null);
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState('');
+  /** The newest reading asked for, and the one on screen. */
   const latest = useRef(0);
+  const applied = useRef(0);
+  /** The view being shown or on its way. */
+  const wanted = useRef<View | null>(null);
   /** The space whose figures are on screen. */
   const shownSpace = useRef('');
+  /** The view whose figures are on screen, by its address. */
+  const onScreen = useRef('');
+  /** A space being opened for support, and whether it changed before it arrived. */
+  const opening = useRef<{ path: string; changed: boolean } | null>(null);
+  const signedIn = useRef<string | undefined>(undefined);
+
+  /** Takes the figures off the screen, along with any dialog about them. */
+  const clearView = useCallback(() => {
+    wanted.current = null;
+    shownSpace.current = '';
+    onScreen.current = '';
+    opening.current = null;
+    setView(null);
+    setSnap(null);
+    setAction(null);
+  }, []);
 
   const accept = useCallback((next: Session) => {
+    // Someone else signed in from another tab of this browser: nothing on screen is theirs.
+    const replaced = signedIn.current !== undefined && next.user !== null && next.user.id !== signedIn.current;
+    signedIn.current = next.user?.id;
     setSession(next);
     setFailure('');
-    if (!next.user) {
-      shownSpace.current = '';
-      setView(null);
-      setSnap(null);
-      setAction(null);
-    } else {
-      setView((v) => v ?? initialView(next));
-    }
-  }, []);
+    if (!next.user || replaced) clearView();
+    if (replaced) jumpTo('/');
+    if (next.user) setView((v) => v ?? initialView(next));
+  }, [clearView]);
 
   const reloadSession = useCallback(async () => {
     try {
@@ -88,14 +110,35 @@ export function App() {
 
   useEffect(() => { void reloadSession(); }, [reloadSession]);
 
-  const load = useCallback(async (target: View) => {
+  /** Closes a view this person may no longer open. If it was on screen, goes to `to` and says why. */
+  const leave = useCallback((why: string, to: string) => {
+    if (shownSpace.current) {
+      jumpTo(to);
+      setMessage(why);
+    }
+    localStorage.removeItem(SPACE_KEY);
+    clearView();
+    return reloadSession();
+  }, [clearView, reloadSession]);
+
+  const load = useCallback(async function read(target: View): Promise<void> {
     const ticket = ++latest.current;
+    const path = viewPath(target);
+    // Opening a space for support is logged as a visit. Reading again the one on screen says so.
+    const again = 'grantId' in target && onScreen.current === path;
+    const first = 'grantId' in target && !again ? { path, changed: false } : null;
+    if (first) opening.current = first;
+    const elsewhere = () => !wanted.current || viewPath(wanted.current) !== path;
+    // Nothing older than what is on screen, and nothing from a view left behind, may appear.
+    const stale = () => ticket < applied.current || elsewhere();
     try {
-      const path = 'grantId' in target ? `/api/support/${target.grantId}` : `/api/spaces/${target.spaceId}`;
-      const next = await request<Snapshot>(path);
-      // A slower, older request must not replace a newer one.
-      if (ticket !== latest.current) return;
+      const next = await request<Snapshot>(again ? `${path}/refresh` : path);
+      if (stale()) return;
+      onScreen.current = path;
       const apply = () => {
+        // The arrival of a new space is animated, and a newer reading may have got in first.
+        if (stale()) return;
+        applied.current = ticket;
         setSnap(next);
         setFailure('');
       };
@@ -105,29 +148,48 @@ export function App() {
         shownSpace.current = next.space.id;
         withTransition(apply);
       }
+      if (first?.changed) {
+        // From here on the space is on screen, so a later change is read straight away.
+        opening.current = null;
+        await read(target);
+      }
     } catch (e) {
-      if (ticket !== latest.current) return;
+      if (ticket !== latest.current || elsewhere()) return;
       if (e instanceof ApiError && e.status === 401) return reloadSession();
       if (e instanceof ApiError && (e.status === 404 || e.status === 403)) {
-        // The space is no longer open to this person.
-        localStorage.removeItem(SPACE_KEY);
-        shownSpace.current = '';
-        setView(null);
-        setSnap(null);
-        return reloadSession();
+        return 'grantId' in target ? leave(SUPPORT_ENDED, '/admin') : leave('Você não tem mais acesso a esse espaço.', '/');
       }
       setFailure((e as Error).message);
+    } finally {
+      if (opening.current === first) opening.current = null;
     }
-  }, [reloadSession]);
+  }, [reloadSession, leave]);
 
-  useEffect(() => { if (view) void load(view); }, [view, load]);
-
-  // Someone else may have changed a shared space while this tab was in the background.
   useEffect(() => {
-    const refocus = () => { if (view && 'spaceId' in view && document.visibilityState === 'visible') void load(view); };
-    document.addEventListener('visibilitychange', refocus);
-    return () => document.removeEventListener('visibilitychange', refocus);
+    wanted.current = view;
+    if (view) void load(view);
   }, [view, load]);
+
+  /** Brings the screen up to date after the server reports a change. */
+  const sync = useCallback(async () => {
+    const next = await request<Session>('/api/session');
+    accept(next);
+    const target = wanted.current;
+    if (!next.user || !target) return;
+    if ('grantId' in target) {
+      // Asking as someone who is no longer an administrator would go to the audit log.
+      if (next.user.systemRole !== 'admin') return leave(SUPPORT_ENDED, '/');
+      // The opening is on its way, and a second one would count as another visit.
+      if (opening.current?.path === viewPath(target)) {
+        opening.current.changed = true;
+        return;
+      }
+    }
+    return load(target);
+  }, [accept, load, leave]);
+
+  const userId = session?.user?.id;
+  useEffect(() => (userId ? listenForChanges(sync) : undefined), [userId, sync]);
 
   useEffect(() => {
     if (!message) return;
@@ -178,6 +240,8 @@ export function App() {
       setView({ spaceId });
     },
     openSupport(grantId) {
+      // Asked for by the person, so it is an opening even if this space is on screen.
+      onScreen.current = '';
       setView({ grantId });
       jumpTo('/');
     },

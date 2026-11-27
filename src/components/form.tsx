@@ -51,9 +51,27 @@ export interface FormState {
 
 const FormContext = createContext<FormState | null>(null);
 
-/** Holds field values, sends them once, and puts a refusal under its field. */
-export function useForm(initial: Record<string, any>) {
+/** Fields compare by content: a list of access is a new object each time it is drawn. */
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Holds field values, sends them once, and puts a refusal under its field.
+ *
+ * `follow` is for a form that shows what is recorded: if that changes while the
+ * form is open, the fields nobody touched show the new values.
+ */
+export function useForm(initial: Record<string, any>, { follow = false } = {}) {
   const [values, setValues] = useState(initial);
+  const [base, setBase] = useState(initial);
+  if (follow) {
+    const moved = Object.keys({ ...base, ...initial }).filter((key) => !same(base[key], initial[key]));
+    if (moved.length) {
+      setBase(initial);
+      setValues((v) => ({
+        ...v, ...Object.fromEntries(moved.filter((key) => same(v[key], base[key])).map((key) => [key, initial[key]])),
+      }));
+    }
+  }
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const [opId, setOpId] = useState(operationId);

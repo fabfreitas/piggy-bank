@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ACCESS_LEVELS, MEMBER_ROLES } from '../../shared/permissions.ts';
-import type { AdminOverview, Member } from '../../shared/types.ts';
+import type { AdminOverview } from '../../shared/types.ts';
 import { Alert, Check, Dialog, Form, Input, Select, useForm } from '../components/form.tsx';
 import { Empty, PageHeader, Panel, Segmented } from '../components/ui.tsx';
 import { useApp, useFormat } from '../lib/app.tsx';
@@ -13,7 +13,8 @@ type AdminUser = AdminOverview['users'][number];
 type Run = (type: string, payload: Record<string, unknown>, done: string) => Promise<void>;
 
 function UserDialog({ user, onClose, run }: { user: AdminUser | null; onClose: () => void; run: Run }) {
-  const form = useForm({ name: user?.name ?? '', email: user?.email ?? '', password: '', systemRole: user?.systemRole ?? 'user' });
+  const form = useForm({ name: user?.name ?? '', email: user?.email ?? '', password: '', systemRole: user?.systemRole ?? 'user' },
+    { follow: user !== null });
   return (
     <Dialog title={user ? `Editar ${user.name}` : 'Criar uma conta'} onClose={onClose}>
       <Form form={form} submit={user ? 'Salvar conta' : 'Criar conta'} onCancel={onClose} onSubmit={form.submit(async (v) => {
@@ -38,7 +39,9 @@ function UserDialog({ user, onClose, run }: { user: AdminUser | null; onClose: (
 function Users({ data, run }: { data: AdminOverview; run: Run }) {
   const { user: me, toast } = useApp();
   const { time } = useFormat();
-  const [editing, setEditing] = useState<AdminUser | null | 'new'>(null);
+  /** The id of the account being edited, or 'new'. */
+  const [editing, setEditing] = useState<string | null>(null);
+  const edited = data.users.find((u) => u.id === editing);
   return (
     <>
       <div className="panel__head">
@@ -57,7 +60,7 @@ function Users({ data, run }: { data: AdminOverview; run: Run }) {
                 <td data-label="Último acesso">{u.lastSignIn ? time(u.lastSignIn) : <span className="muted">Nunca</span>}</td>
                 <td className="cell-action">
                   <div className="btn-row">
-                    <button type="button" className="btn btn--sm" onClick={() => setEditing(u)} aria-label={`Editar ${u.name}`}>Editar</button>
+                    <button type="button" className="btn btn--sm" onClick={() => setEditing(u.id)} aria-label={`Editar ${u.name}`}>Editar</button>
                     {u.id !== me.id && (
                       <button type="button" className="btn btn--sm" aria-label={`${u.active ? 'Desativar' : 'Reativar'} ${u.name}`}
                         onClick={() => run('user.setActive', { userId: u.id, active: !u.active }, u.active ? 'Conta desativada' : 'Conta reativada')
@@ -72,14 +75,15 @@ function Users({ data, run }: { data: AdminOverview; run: Run }) {
           </tbody>
         </table>
       </div>
-      {editing && <UserDialog user={editing === 'new' ? null : editing} onClose={() => setEditing(null)} run={run} />}
+      {(editing === 'new' || edited) && <UserDialog user={edited ?? null} onClose={() => setEditing(null)} run={run} />}
     </>
   );
 }
 
 function Access({ data, run }: { data: AdminOverview; run: Run }) {
   const { user: me, toast } = useApp();
-  const [editing, setEditing] = useState<{ spaceId: string; member: Member } | null>(null);
+  const [editing, setEditing] = useState<{ spaceId: string; userId: string } | null>(null);
+  const edited = data.spaces.find((s) => s.id === editing?.spaceId)?.members.find((m) => m.userId === editing?.userId);
   return (
     <>
       <Panel title="Permissões nos espaços familiares">
@@ -93,7 +97,7 @@ function Access({ data, run }: { data: AdminOverview; run: Run }) {
                   <div><strong>{m.name}</strong><small>{MEMBER_ROLES[m.role]} · {m.permissions.length} permissões</small></div>
                   {m.userId !== me.id && (
                     <button type="button" className="btn btn--sm" aria-label={`Editar permissões de ${m.name} em ${s.name}`}
-                      onClick={() => setEditing({ spaceId: s.id, member: m })}>Editar</button>
+                      onClick={() => setEditing({ spaceId: s.id, userId: m.userId })}>Editar</button>
                   )}
                 </li>
               ))}
@@ -128,9 +132,9 @@ function Access({ data, run }: { data: AdminOverview; run: Run }) {
           );
         })}
       </Panel>
-      {editing && (
-        <MemberDialog member={editing.member} onClose={() => setEditing(null)}
-          save={(values) => run('member.update', { spaceId: editing.spaceId, userId: editing.member.userId, ...values }, 'Permissões salvas')} />
+      {editing && edited && (
+        <MemberDialog member={edited} onClose={() => setEditing(null)}
+          save={(values) => run('member.update', { ...editing, ...values }, 'Permissões salvas')} />
       )}
     </>
   );
@@ -143,7 +147,7 @@ function System({ data, run }: { data: AdminOverview; run: Run }) {
     allowSupportAccess: data.settings.allowSupportAccess,
     staleSourceDays: String(data.settings.staleSourceDays),
     sessionDays: String(data.settings.sessionDays),
-  });
+  }, { follow: true });
   const totals: [string, number][] = [
     ['Contas', data.totals.users], ['Contas ativas', data.totals.activeUsers], ['Espaços', data.totals.spaces],
     ['Cofrinhos', data.totals.piggies], ['Fontes financeiras', data.totals.sources], ['Lançamentos', data.totals.ledgerEntries],
@@ -206,19 +210,40 @@ function AuditLog({ data }: { data: AdminOverview }) {
 }
 
 export function Admin() {
-  const { toast, reloadSession } = useApp();
+  const { session, user, toast, reloadSession } = useApp();
   const [data, setData] = useState<AdminOverview | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<'users' | 'access' | 'audit' | 'system'>('users');
+  const latest = useRef(0);
+  const applied = useRef(0);
   const load = useCallback(async () => {
+    const ticket = ++latest.current;
     try {
-      setData(await request<AdminOverview>('/api/admin'));
+      const next = await request<AdminOverview>('/api/admin');
+      // A slower, older request must not replace a newer one.
+      if (ticket < applied.current) return;
+      applied.current = ticket;
+      setData(next);
       setError('');
     } catch (e) {
-      setError((e as Error).message);
+      if (ticket === latest.current) setError((e as Error).message);
     }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+
+  // Read on arrival, and again each time the session is, which follows every change.
+  // Someone who stops being an administrator meanwhile is not asked about again,
+  // as each refusal goes to the audit log.
+  const arriving = useRef(true);
+  const allowed = user.systemRole === 'admin';
+  useEffect(() => {
+    if (arriving.current || allowed) void load();
+    else {
+      applied.current = ++latest.current;
+      setData(null);
+      setError('Só administradores podem abrir isto.');
+    }
+    arriving.current = false;
+  }, [session, allowed, load]);
 
   const run: Run = async (type, payload, done) => {
     await request('/api/admin/commands', { type, payload });

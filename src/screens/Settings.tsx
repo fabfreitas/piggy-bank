@@ -11,7 +11,7 @@ import { useApp, useFormat } from '../lib/app.tsx';
 
 function Profile() {
   const { user, command, reloadSession } = useApp();
-  const form = useForm({ name: user.name, email: user.email, locale: user.locale, currentPassword: '' });
+  const form = useForm({ name: user.name, email: user.email, locale: user.locale, currentPassword: '' }, { follow: true });
   return (
     <Panel title="Perfil e preferências">
       <Form form={form} submit="Salvar perfil" onSubmit={form.submit(async (v) => {
@@ -59,7 +59,7 @@ function Password() {
 function SpaceForm() {
   const { snap, command, reloadSession } = useApp();
   const allowed = snap.me.permissions.includes('manageMembers');
-  const form = useForm({ name: snap.space.name, currency: snap.space.currency });
+  const form = useForm({ name: snap.space.name, currency: snap.space.currency }, { follow: true });
   return (
     <Panel title="Este espaço">
       {allowed ? (
@@ -90,7 +90,7 @@ export function MemberDialog({ member, onClose, save }: {
   const form = useForm({
     role: member.role,
     ...Object.fromEntries(Object.keys(PERMISSIONS).map((p) => [p, member.permissions.includes(p as Permission)])),
-  });
+  }, { follow: true });
   const role = form.values.role as MemberRole;
   return (
     <Dialog title={`Permissões de ${member.name}`} onClose={onClose}>
@@ -123,8 +123,13 @@ export function MemberDialog({ member, onClose, save }: {
 
 function Members() {
   const { snap, user, command, toast, reloadSession, setSpace, session } = useApp();
-  const [editing, setEditing] = useState<Member | null>(null);
-  const [removing, setRemoving] = useState<Member | null>(null);
+  // Kept by id: the dialogs show each member as recorded now, and close if they leave.
+  const [editingId, setEditing] = useState<string | null>(null);
+  const [removingId, setRemoving] = useState<string | null>(null);
+  const editing = snap.members.find((m) => m.userId === editingId);
+  const removing = snap.members.find((m) => m.userId === removingId);
+  if (editingId && !editing) setEditing(null);
+  if (removingId && !removing) setRemoving(null);
   const allowed = snap.me.permissions.includes('manageMembers');
   const invite = useForm({ email: '', role: 'member' });
   const removal = useForm({});
@@ -148,9 +153,9 @@ function Members() {
               <small>{MEMBER_ROLES[m.role]}{!m.active && ' · Conta desativada'}</small>
             </div>
             <div className="btn-row">
-              {allowed && <button type="button" className="btn btn--sm" onClick={() => setEditing(m)} aria-label={`Editar permissões de ${m.name}`}>Editar</button>}
+              {allowed && <button type="button" className="btn btn--sm" onClick={() => setEditing(m.userId)} aria-label={`Editar permissões de ${m.name}`}>Editar</button>}
               {(allowed || m.userId === user.id) && (
-                <button type="button" className="icon-btn icon-btn--line" onClick={() => setRemoving(m)}
+                <button type="button" className="icon-btn icon-btn--line" onClick={() => setRemoving(m.userId)}
                   aria-label={m.userId === user.id ? 'Sair deste espaço' : `Remover ${m.name}`}>
                   <Trash2 aria-hidden="true" />
                 </button>

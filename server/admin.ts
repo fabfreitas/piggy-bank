@@ -68,15 +68,46 @@ export function overview(db: DB, actor: User, now = new Date()): AdminOverview {
   };
 }
 
-/** Read-only view of a space an owner chose to open to administrators. Every look is logged. */
-export function supportSnapshot(db: DB, actor: User, grantId: string, now = new Date()) {
+/** The space as the owner who opened it sees it, read-only. */
+function grantedSnapshot(db: DB, grant: SupportGrant, now: Date) {
+  const owner = get(db, 'SELECT user_id FROM support_grants WHERE id = ?', grant.id)!.user_id as string;
+  return buildSnapshot(db, owner, grant.spaceId, now, true);
+}
+
+/** The support screens opened since the server started, each as one login and one permission. */
+const openScreens = new WeakMap<DB, Set<string>>();
+
+/**
+ * Read-only view of a space an owner chose to open to administrators. Every
+ * opening is logged. A screen that stays open reads again as the space changes
+ * (`refresh`), which belongs to the visit already logged for that login.
+ */
+export function supportSnapshot(
+  db: DB, actor: User, grantId: string, now = new Date(), screen?: { login: string; refresh: boolean },
+) {
   requireAdmin(actor);
-  if (!readSettings(db).allowSupportAccess) throw forbidden('O acesso de suporte está desativado neste sistema.');
+  if (!readSettings(db).allowSupportAccess) {
+    const off = 'O acesso de suporte está desativado neste sistema.';
+    // An open screen asking again is no new attempt, so it does not go to the log as a refusal.
+    throw screen?.refresh ? notFound(off) : forbidden(off);
+  }
   const grant = activeGrants(db, now).find((g) => g.id === grantId);
   if (!grant) throw notFound('Esse acesso não foi encontrado.');
-  const owner = get(db, 'SELECT user_id FROM support_grants WHERE id = ?', grantId)!.user_id as string;
-  audit(db, actor.id, 'support.viewed', `${actor.name} leu ${grant.spaceName}, liberado por ${grant.grantedBy}`, now);
-  return buildSnapshot(db, owner, grant.spaceId, now, true);
+  const opened = openScreens.get(db) ?? new Set<string>();
+  openScreens.set(db, opened);
+  const key = screen && `${screen.login} ${grantId}`;
+  // A refresh of a screen never logged, as after a restart, counts as an opening.
+  if (!(screen?.refresh && opened.has(key!))) {
+    audit(db, actor.id, 'support.viewed', `${actor.name} leu ${grant.spaceName}, liberado por ${grant.grantedBy}`, now);
+  }
+  if (key) opened.add(key);
+  return grantedSnapshot(db, grant, now);
+}
+
+/** What support screens would show, only to tell whether it changed. Reading it is no visit: nothing is sent. */
+export function supportState(db: DB, now = new Date()) {
+  if (!readSettings(db).allowSupportAccess) return [];
+  return activeGrants(db, now).map((grant) => ({ ...grantedSnapshot(db, grant, now), latestSeq: 0 }));
 }
 
 type Handler = (ctx: Context, p: Payload) => Result | void;
