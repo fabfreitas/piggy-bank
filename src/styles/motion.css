@@ -5,21 +5,20 @@
 */
 
 /* ---------------------------------------------------------------- menu highlight */
-.sidebar nav { isolation: isolate; }
-.sidebar nav a, .bottombar a { position: relative; }
-.nav-label { position: relative; display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+.topnav { isolation: isolate; }
+.topnav a, .bottombar a { position: relative; }
+.nav-label { position: relative; display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .bottombar .nav-label { flex-direction: column; gap: 2px; }
 /* Behind every label, so that it passes under them on its way. */
-.nav-pill { position: absolute; inset: 0; z-index: -1; border-radius: var(--r-sm); background: var(--accent-soft); }
+.nav-pill { position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--pill); }
 
 /* Names exist only while something is moving. */
-html[data-transition] .sidebar { view-transition-name: sidebar; }
 html[data-transition] .topbar { view-transition-name: topbar; }
 html[data-transition] .bottombar { view-transition-name: bottombar; }
 /* Named too, or the travelling highlight would pass over it. */
 html[data-transition] .bottombar__add { view-transition-name: tab-add; }
 html[data-transition] .nav-label { view-transition-name: var(--vt); }
-html[data-transition] .sidebar .nav-pill { view-transition-name: nav-pill; }
+html[data-transition] .topnav .nav-pill { view-transition-name: nav-pill; }
 html[data-transition] .bottombar .nav-pill { view-transition-name: tab-pill; }
 
 ::view-transition { pointer-events: none; background: var(--bg); }

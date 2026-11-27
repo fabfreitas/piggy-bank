@@ -1,25 +1,24 @@
 import {
-  Archive, ArchiveRestore, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleCheck, Landmark, PenLine,
+  Archive, ArchiveRestore, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleCheck, Landmark, Lock, PenLine,
   Plus, RotateCcw, ShoppingBag, Users, Wallet,
 } from 'lucide-react';
 import { monthName } from '../../shared/date.ts';
+import { percentOf, percentText } from '../../shared/money.ts';
 import { atLeast } from '../../shared/permissions.ts';
 import type { LedgerEntry, Piggy } from '../../shared/types.ts';
 import { useApp, useFormat } from '../lib/app.tsx';
 import { Link } from '../lib/router.tsx';
 import {
-  AvatarStack, CompletedBadge, Glyph, GoalRing, OwnershipBadge, PaceBadge, PaceNote, PIGGY_GLYPHS,
+  AvatarStack, CompletedBadge, Glyph, PaceBadge, PaceNote, PIGGY_GLYPHS, Ticks,
 } from './ui.tsx';
 
 /**
- * One goal: its ring, what it holds, where it stands, who sees it and, when this
- * month's amount is missing, the way to add it. A list that is already grouped
- * by ownership leaves the ownership badge out. The caller says which heading
- * level the name takes under its own headings.
+ * One goal: what it holds, how far along it is as a row of ticks, where it
+ * stands and, when this month's amount is missing, the way to add it. A goal
+ * only its owner sees says so. The caller says which heading level the name
+ * takes under its own headings.
  */
-export function PiggyCard({ piggy, grouped = false, heading: Heading = 'h3' }: {
-  piggy: Piggy; grouped?: boolean; heading?: 'h2' | 'h3' | 'h4';
-}) {
+export function PiggyCard({ piggy, heading: Heading = 'h3' }: { piggy: Piggy; heading?: 'h2' | 'h3' | 'h4' }) {
   const { snap, open } = useApp();
   const { money, date } = useFormat();
   const active = piggy.status === 'active';
@@ -30,54 +29,55 @@ export function PiggyCard({ piggy, grouped = false, heading: Heading = 'h3' }: {
   const apart = !shared && snap.space.kind === 'household';
   const add = () => open({ type: 'allocate', piggyId: piggy.id });
   const Icon = PIGGY_GLYPHS[piggy.icon];
+  const month = monthName(snap.me.today);
   return (
     <article className={`goal${apart ? ' goal--private' : ''}${active ? '' : ' goal--archived'}`}>
-      <Heading className="goal__name">
-        {/* without a target the icon stands in the ring's place, so it is not repeated here */}
-        {piggy.targetMinor !== null && <Icon aria-hidden="true" />}
-        <Link to={`/piggy-banks/${piggy.id}`}>{piggy.name}</Link>
-      </Heading>
-      <GoalRing piggy={piggy} />
-      <div className="goal__figures">
-        <p className="goal__amount">{money(piggy.balanceMinor)}</p>
-        <p className="goal__target">
-          {piggy.targetMinor === null ? 'Sem meta' : `de ${money(piggy.targetMinor, undefined, { whole: true })}`}
-        </p>
-        <div className="goal__when">
-          <p className="goal__date">{piggy.targetDate ? `Até ${date(piggy.targetDate)}` : 'Sem data da meta'}</p>
-          <div className="goal__status">
-            {!grouped && <OwnershipBadge ownership={piggy.ownership} />}
-            {piggy.goal.completed && <CompletedBadge />}
-            {!active && <span className="badge">Arquivado</span>}
-            <PaceBadge goal={piggy.goal} />
-            {piggy.goal.pace === 'new' && <span className="badge">Meta nova</span>}
-          </div>
-        </div>
-        {piggy.goal.spentMinor > 0 && <p className="goal__date">{money(piggy.goal.spentMinor)} gasto nesta meta</p>}
+      <div className="goal__head">
+        <Heading className="goal__name">
+          <Icon aria-hidden="true" />
+          <Link to={`/piggy-banks/${piggy.id}`}>{piggy.name}</Link>
+        </Heading>
+        {canAdd && due === 0 && (
+          <button type="button" className="goal__tool" aria-label={`Adicionar dinheiro a ${piggy.name}`} title="Adicionar dinheiro" onClick={add}>
+            <Plus aria-hidden="true" />
+          </button>
+        )}
+        <ArrowUpRight className="goal__open" aria-hidden="true" />
       </div>
+
+      <div className="goal__summary">
+        <p className="goal__figures">
+          <span className="big">{money(piggy.balanceMinor)}</span>{' '}
+          <small>{piggy.targetMinor === null ? 'sem meta' : `de ${money(piggy.targetMinor, undefined, { whole: true })}`}</small>
+        </p>
+        <div className="goal__status">
+          {piggy.goal.completed && <CompletedBadge />}
+          {!active && <span className="badge">Arquivado</span>}
+          <PaceBadge goal={piggy.goal} />
+          {piggy.goal.pace === 'new' && <span className="badge">Meta nova</span>}
+          {apart && <span className="badge badge--private"><Lock aria-hidden="true" />{snap.me.readOnly ? 'Pessoal' : 'Só você'}</span>}
+        </div>
+      </div>
+
+      {piggy.targetMinor === null ? <p className="goal__open-ended">Guarde no seu ritmo: não há valor a alcançar.</p> : (
+        <Ticks percent={percentOf(piggy.goal.savedMinor, piggy.targetMinor)} text={percentText(piggy.goal.savedMinor, piggy.targetMinor)}
+          label={`Progresso de ${piggy.name}`} done={piggy.goal.completed} />
+      )}
+
+      <div className="goal__meta">
+        <p>{piggy.targetDate ? `Até ${date(piggy.targetDate)}` : 'Sem data da meta'}</p>
+        {shared && <AvatarStack names={piggy.members.map((m) => m.name)} />}
+      </div>
+      {piggy.goal.spentMinor > 0 && <p className="muted small">{money(piggy.goal.spentMinor)} gasto nesta meta</p>}
+
+      {/* one figure at a time: what this month lacks takes the place of the monthly pace */}
       <div className="goal__foot">
-        {/* one figure at a time: what this month lacks takes the place of the monthly pace */}
         {(due === 0 || piggy.goal.overdue) && <PaceNote goal={piggy.goal} />}
-        {due > 0 && (
-          <div className={`goal__due${canAdd ? '' : ' goal__due--plain'}`}>
-            <p>Faltam <strong>{money(due)}</strong> em {monthName(snap.me.today)}</p>
-            {canAdd && (
-              <button type="button" className="btn btn--sm" aria-label={`Adicionar dinheiro a ${piggy.name}`} onClick={add}>
-                <Plus aria-hidden="true" /><span>Adicionar</span>
-              </button>
-            )}
-          </div>
-        )}
-        {(shared || (canAdd && due === 0)) && (
-          <div className="goal__people">
-            {shared && <AvatarStack names={piggy.members.map((m) => m.name)} />}
-            {canAdd && due === 0 && (
-              <button type="button" className="icon-btn icon-btn--line goal__add" aria-label={`Adicionar dinheiro a ${piggy.name}`} onClick={add}>
-                <Plus aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        )}
+        {due > 0 && (canAdd ? (
+          <button type="button" className="goal__due" aria-label={`Adicionar dinheiro a ${piggy.name}. Faltam ${money(due)} em ${month}`} onClick={add}>
+            <span>Faltam <strong>{money(due)}</strong> em {month}</span><Plus aria-hidden="true" />
+          </button>
+        ) : <p className="muted small">Faltam <strong>{money(due)}</strong> em {month}</p>)}
       </div>
     </article>
   );

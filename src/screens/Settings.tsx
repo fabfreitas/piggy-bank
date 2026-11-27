@@ -5,7 +5,7 @@ import { MEMBER_ROLES, PERMISSIONS, ROLE_DEFAULTS } from '../../shared/permissio
 import { LOCALES, type Member, type MemberRole, type Permission } from '../../shared/types.ts';
 import { ActionButton } from '../components/actions.tsx';
 import { Alert, Check, Dialog, Form, Input, options, Select, useForm } from '../components/form.tsx';
-import { Avatar, PageHeader, Panel } from '../components/ui.tsx';
+import { Avatar, PageHeader, Panel, ThemeChoice } from '../components/ui.tsx';
 import { request } from '../lib/api.ts';
 import { useApp, useFormat } from '../lib/app.tsx';
 
@@ -26,6 +26,15 @@ function Profile() {
         )}
         <Select name="locale" label="Formato de números e datas">{options(LOCALES)}</Select>
       </Form>
+    </Panel>
+  );
+}
+
+function Appearance() {
+  return (
+    <Panel title="Aparência">
+      <ThemeChoice />
+      <p className="muted small">“Sistema” acompanha a aparência do aparelho. A escolha vale só neste navegador.</p>
     </Panel>
   );
 }
@@ -236,9 +245,14 @@ export function Settings() {
       <PageHeader title="Configurações" intro="Sua conta, este espaço e quem pode vê-lo.">
         <button type="button" className="btn" onClick={signOut}>Sair</button>
       </PageHeader>
-      {snap.me.readOnly ? <Alert tone="info">As configurações não ficam disponíveis na visão somente leitura.</Alert> : (
+      {snap.me.readOnly ? (
+        <>
+          <Alert tone="info">As configurações da conta e do espaço não ficam disponíveis na visão somente leitura.</Alert>
+          <Appearance />
+        </>
+      ) : (
         <div className="settings">
-          <div className="stack"><Profile /><Password /></div>
+          <div className="stack"><Profile /><Appearance /><Password /></div>
           <div className="stack" key={snap.space.id}><SpaceForm /><Members /><SupportAccess /></div>
         </div>
       )}

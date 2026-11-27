@@ -1,17 +1,17 @@
 import {
-  ArrowLeftRight, Bell, CalendarCheck, ChartColumn, ChevronRight, House, Landmark, LogOut, Menu, PiggyBank, Plus, Settings,
+  ArrowLeftRight, Bell, CalendarCheck, ChartColumn, ChevronRight, LayoutGrid, Landmark, LogOut, Menu, PiggyBank, Plus, Settings,
   ShieldCheck, Users, type LucideIcon,
 } from 'lucide-react';
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useApp } from '../lib/app.tsx';
 import { useQuickActions } from './actions.tsx';
 import { Link, navigate, usePath } from '../lib/router.tsx';
-import { Avatar, Logo, PageHeader, Popover } from './ui.tsx';
+import { Avatar, AvatarStack, Logo, PageHeader, Popover, ThemeChoice } from './ui.tsx';
 
 interface Item { to: string; label: string; icon: LucideIcon }
 
 const NAV: Item[] = [
-  { to: '/', label: 'Visão geral', icon: House },
+  { to: '/', label: 'Visão geral', icon: LayoutGrid },
   { to: '/piggy-banks', label: 'Meus cofrinhos', icon: PiggyBank },
   { to: '/shared', label: 'Cofrinhos compartilhados', icon: Users },
   { to: '/plan', label: 'Plano mensal', icon: CalendarCheck },
@@ -21,6 +21,8 @@ const NAV: Item[] = [
   { to: '/settings', label: 'Configurações', icon: Settings },
 ];
 const item = (to: string) => NAV.find((i) => i.to === to)!;
+/** Shown as round buttons beside the account, apart from the rest of the menu. */
+const AT_END = ['/plan', '/settings'];
 const ADMIN: Item = { to: '/admin', label: 'Administração', icon: ShieldCheck };
 
 const current = (path: string, to: string) => (to === '/' ? path === '/' : path === to || path.startsWith(`${to}/`));
@@ -75,7 +77,7 @@ function Notifications() {
   const { snap, command, toast } = useApp();
   const count = snap.notices.length + (snap.unreadCount > 0 ? 1 : 0);
   return (
-    <Popover className="icon-btn" label={`Notificações: ${count}`}
+    <Popover className="orb" label={`Notificações: ${count}`}
       button={<><Bell aria-hidden="true" />{count > 0 && <span className="count" aria-hidden="true">{count}</span>}</>}>
       {(close) => (
         <div className="notices">
@@ -117,6 +119,12 @@ export function Shell({ children }: { children: ReactNode }) {
   ];
   const inMore = !bottom.slice(0, 3).some((i) => current(path, i.to)) && !current(path, '/shared');
 
+  const navLink = (i: Item) => (
+    <Link key={i.to} to={i.to} title={i.label} aria-current={current(path, i.to) ? 'page' : undefined}>
+      <NavContent item={i} current={current(path, i.to)} menu="nav" />
+    </Link>
+  );
+
   const bottomLink = (i: Item) => {
     const here = i.to === '/more' ? inMore : current(path, i.to) || (i.to === '/piggy-banks' && path === '/shared');
     return (
@@ -127,35 +135,33 @@ export function Shell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="shell">
+    <div className={`shell${path === '/' ? ' shell--home' : ''}`}>
       <a className="skip-link" href="#main">Ir para o conteúdo</a>
-      <aside className="sidebar">
-        <Link to="/" className="sidebar__brand" aria-label="Visão geral do Piggy Bank"><Logo /></Link>
-        <nav aria-label="Principal">
-          {items.map((i) => (
-            <Link key={i.to} to={i.to} aria-current={current(path, i.to) ? 'page' : undefined}>
-              <NavContent item={i} current={current(path, i.to)} menu="nav" />
-            </Link>
-          ))}
-        </nav>
-      </aside>
-
       <header className="topbar">
-        <Link to="/" className="topbar__brand" aria-label="Visão geral do Piggy Bank"><Logo compact /></Link>
-        <SpaceSelect />
+        <Link to="/" className="topbar__brand" aria-label="Visão geral do Piggy Bank"><Logo /></Link>
+        <nav className="topnav" aria-label="Principal">
+          {items.filter((i) => !AT_END.includes(i.to)).map(navLink)}
+        </nav>
         <div className="topbar__end">
-          {/* The overview has these actions beside its title. */}
           {canAct && path !== '/' && (
-            <button type="button" className="btn btn--primary topbar__quick" onClick={() => open({ type: 'quick' })}>
-              <Plus aria-hidden="true" />Ação rápida
+            <button type="button" className="orb topbar__quick" aria-label="Ação rápida" title="Ação rápida" onClick={() => open({ type: 'quick' })}>
+              <Plus aria-hidden="true" />
             </button>
           )}
+          <nav className="topnav topnav--end" aria-label="Plano e configurações">{items.filter((i) => AT_END.includes(i.to)).map(navLink)}</nav>
           <Notifications />
-          <Popover className="profile" label={`Conta: ${user.name}`}
-            button={<><Avatar name={user.name} /><span>{user.name}</span></>}>
+          <div className="people-here">
+            {snap.members.length > 1 && <AvatarStack names={snap.members.filter((m) => m.active).map((m) => m.name)} />}
+            <SpaceSelect />
+          </div>
+          <Popover className="profile" label={`Conta: ${user.name}`} button={<Avatar name={user.name} />}>
             {(close) => (
               <div className="menu">
                 <p><strong>{user.name}</strong><small>{user.email}</small></p>
+                {/* choosing a look leaves the menu open, to see it and change it back */}
+                <div className="menu__theme">
+                  <ThemeChoice iconOnly />
+                </div>
                 <Link to="/settings" onClick={close}><Settings aria-hidden="true" />Configurações</Link>
                 <button type="button" onClick={signOut}><LogOut aria-hidden="true" />Sair</button>
               </div>

@@ -109,6 +109,9 @@ local environment files are ignored by `.gitignore`; tests make up their own cre
 
 ## Everyday use
 
+- The look is light or dark as the system is, or as chosen in the account menu or under
+  **Configurações › Aparência**. The choice is kept in the
+  browser.
 - List filters are remembered in the browser tab for each space and cleared on sign-out.
 - **Duplicar** copies a piggy bank's details for its next cycle, a year on, without money or history.
 - Changing screens is animated with the browser's View Transitions, with a plain fade where those are missing
