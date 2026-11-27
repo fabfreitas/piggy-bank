@@ -1,6 +1,6 @@
 import {
   Armchair, Baby, Banknote, Bike, Bitcoin, Car, ChartLine, CircleCheck, Gift, GraduationCap, Hammer, HeartPulse, House, Landmark,
-  Laptop, Monitor, Moon, PawPrint, PiggyBank, Plane, Shield, Smartphone, Sun, TrendingDown, TrendingUp, Umbrella, User, Users, Vault, Wallet,
+  Laptop, Monitor, Moon, PawPrint, PiggyBank, Plane, ReceiptEuro, Shield, Smartphone, Sun, TrendingDown, TrendingUp, Umbrella, User, Users, Vault, Wallet,
   WalletCards,
   type LucideIcon,
 } from 'lucide-react';
@@ -14,7 +14,7 @@ import { setTheme, useTheme, type Theme } from '../lib/theme.ts';
 export const PIGGY_GLYPHS: Record<PiggyIcon, LucideIcon> = {
   'piggy-bank': PiggyBank, shield: Shield, car: Car, plane: Plane, house: House, 'graduation-cap': GraduationCap,
   armchair: Armchair, gift: Gift, hammer: Hammer, 'heart-pulse': HeartPulse, bike: Bike, laptop: Laptop,
-  'paw-print': PawPrint, baby: Baby, umbrella: Umbrella, wallet: Wallet,
+  'paw-print': PawPrint, baby: Baby, umbrella: Umbrella, wallet: Wallet, 'receipt-euro': ReceiptEuro,
 };
 
 export const SOURCE_GLYPHS: Record<SourceType, LucideIcon> = {
