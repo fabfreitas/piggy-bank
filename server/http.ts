@@ -2,13 +2,14 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 import type { Session, User } from '../shared/types.ts';
-import { activeGrants, executeAdmin, overview, supportSnapshot } from './admin.ts';
+import { activeGrants, executeAdmin, overview, supportSnapshot, supportState } from './admin.ts';
 import { audit, readSettings, signIn, signOut, userForToken } from './auth.ts';
 import { execute } from './commands.ts';
 import { get, transaction, type DB } from './db.ts';
 import { AppError, conflict, invalid, notFound } from './errors.ts';
 import * as input from './input.ts';
 import type { Payload } from './input.ts';
+import { createLive } from './live.ts';
 import { buildSnapshot, listSpaces } from './snapshot.ts';
 import { createUser } from './users.ts';
 
@@ -57,7 +58,9 @@ function checkOrigin(req: IncomingMessage): void {
   if (host !== req.headers.host) throw new AppError(403, 'bad_origin', 'Essa requisição veio de outro site.');
 }
 
-export function createApp(db: DB, options: { staticDir?: string; secureCookie?: boolean } = {}): Server {
+export function createApp(
+  db: DB, options: { staticDir?: string; secureCookie?: boolean; heartbeatMs?: number } = {},
+): Server {
   const cookie = (value: string, maxAge: number) =>
     `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${options.secureCookie ? '; Secure' : ''}`;
 
@@ -73,6 +76,17 @@ export function createApp(db: DB, options: { staticDir?: string; secureCookie?: 
     grants: user ? activeGrants(db, new Date(), user.id) : [],
     settings: readSettings(db),
   });
+
+  /** Everything one person can see, to tell whether a change reaches them. */
+  const visible = (user: User, now: Date) => ({
+    session: session(user),
+    // The last entry's number also counts entries this person may not see, so it is left out.
+    spaces: listSpaces(db, user.id).map((s) => ({ ...buildSnapshot(db, user.id, s.id, now), latestSeq: 0 })),
+    administration: user.systemRole === 'admin' ? overview(db, user, now) : null,
+    support: user.systemRole === 'admin' ? supportState(db, now) : null,
+  });
+
+  const live = createLive(db, visible, options.heartbeatMs);
 
   async function api(req: IncomingMessage, res: ServerResponse, path: string) {
     const method = req.method ?? 'GET';
@@ -113,12 +127,17 @@ export function createApp(db: DB, options: { staticDir?: string; secureCookie?: 
 
     if (!user) throw new AppError(401, 'signed_out', 'Entre para continuar.');
 
+    if (method === 'GET' && path === '/api/events') return live.connect(res, sessionToken!, user);
+
     try {
       const spaceMatch = /^\/api\/spaces\/([\w-]+)$/.exec(path);
       if (method === 'GET' && spaceMatch) return send(res, 200, buildSnapshot(db, user.id, spaceMatch[1]!));
 
-      const supportMatch = /^\/api\/support\/([\w-]+)$/.exec(path);
-      if (method === 'GET' && supportMatch) return send(res, 200, supportSnapshot(db, user, supportMatch[1]!));
+      const supportMatch = /^\/api\/support\/([\w-]+)(\/refresh)?$/.exec(path);
+      if (method === 'GET' && supportMatch) {
+        const screen = { login: sessionToken!, refresh: supportMatch[2] !== undefined };
+        return send(res, 200, supportSnapshot(db, user, supportMatch[1]!, new Date(), screen));
+      }
 
       if (method === 'GET' && path === '/api/admin') return send(res, 200, overview(db, user));
 
@@ -160,7 +179,7 @@ export function createApp(db: DB, options: { staticDir?: string; secureCookie?: 
     res.end(data);
   }
 
-  return createServer((req, res) => {
+  const server = createServer((req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -179,6 +198,15 @@ export function createApp(db: DB, options: { staticDir?: string; secureCookie?: 
       }
       console.error(error);
       send(res, 500, { error: { code: 'server', message: 'Algo deu errado no servidor. Nada foi alterado.' } });
-    });
+    // A refused request may have written too, to the audit log.
+    }).finally(() => live.afterRequest());
   });
+
+  // An event stream never ends by itself and would keep the server from closing.
+  const close = server.close.bind(server);
+  server.close = (callback) => {
+    live.close();
+    return close(callback);
+  };
+  return server;
 }

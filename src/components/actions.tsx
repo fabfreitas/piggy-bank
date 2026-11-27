@@ -1,6 +1,6 @@
 // Every money operation and edit, each as one dialog.
 import { ArrowLeftRight, Landmark, PiggyBank, Plus, Wallet } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { nextCycle } from '../../shared/duplicate.ts';
 import { withdrawableOn } from '../../shared/history.ts';
 import { CURRENCIES, parseAmount, toInputString, type Currency } from '../../shared/money.ts';
@@ -66,35 +66,62 @@ export function ActionDialog({ action }: { action: Action }) {
     case 'piggy-new': return <PiggyDialog close={close} ownership={action.ownership} />;
     case 'piggy-edit': {
       const found = piggy(action.piggyId);
-      return found ? <PiggyDialog close={close} piggy={found} /> : null;
+      return found ? <PiggyDialog close={close} piggy={found} /> : <Gone close={close} />;
     }
     case 'allocate': return <MoveDialog close={close} mode="allocate" piggyId={action.piggyId} />;
     case 'withdraw': return <MoveDialog close={close} mode="withdraw" piggyId={action.piggyId} />;
     case 'transfer': return <TransferDialog close={close} fromId={action.fromId} />;
     case 'piggy-duplicate': {
       const found = piggy(action.piggyId);
-      return found ? <PiggyDialog close={close} copyOf={found} /> : null;
+      return found ? <PiggyDialog close={close} copyOf={found} /> : <Gone close={close} />;
     }
     case 'spend': {
       const found = piggy(action.piggyId);
-      return found ? <SpendDialog close={close} piggy={found} /> : null;
+      return found ? <SpendDialog close={close} piggy={found} /> : <Gone close={close} />;
     }
     case 'archive': {
       const found = piggy(action.piggyId);
-      return found ? <ArchiveDialog close={close} piggy={found} /> : null;
+      return found ? <ArchiveDialog close={close} piggy={found} /> : <Gone close={close} />;
     }
     case 'access': {
       const found = piggy(action.piggyId);
-      return found ? <AccessDialog close={close} piggy={found} /> : null;
+      return found ? <AccessDialog close={close} piggy={found} /> : <Gone close={close} />;
     }
     case 'source-new': return <SourceDialog close={close} />;
-    case 'source-edit': return source(action.sourceId) ? <SourceDialog close={close} sourceId={action.sourceId} /> : null;
+    case 'source-edit':
+      return source(action.sourceId) ? <SourceDialog close={close} sourceId={action.sourceId} /> : <Gone close={close} />;
     case 'source-balance': return <BalanceDialog close={close} sourceId={action.sourceId} />;
     case 'space-new': return <SpaceDialog close={close} />;
   }
 }
 
 type Close = { close: () => void };
+
+/** What the dialog was about is no longer open to this person, so it closes and says so. */
+function Gone({ close }: Close) {
+  const { toast } = useApp();
+  useEffect(() => {
+    close();
+    toast('Esse item não está mais disponível.');
+  }, []);
+  return null;
+}
+
+/** A confirmation covers the figure on screen when it was given. If that changes, it is asked again. */
+function useReconfirm(form: FormState, field: string, figure: number) {
+  const seen = useRef(figure);
+  const [withdrawn, setWithdrawn] = useState(false);
+  useEffect(() => {
+    if (seen.current === figure) return;
+    seen.current = figure;
+    if (!form.values[field]) return;
+    form.set(field, false);
+    setWithdrawn(true);
+  });
+  return withdrawn && !form.values[field] && (
+    <p className="muted small" role="status">Os valores mudaram. Confira e confirme de novo.</p>
+  );
+}
 
 function QuickDialog({ close }: Close) {
   const actions = useQuickActions();
@@ -135,7 +162,8 @@ function GlobalDialog({ close }: Close) {
   const form = useForm({
     amount: globalMinor === null ? '' : toInputString(globalMinor, currency),
     effectiveDate: snap.me.today, note: '', acknowledgeShortfall: false,
-  });
+  }, { follow: true });
+  const reconfirm = useReconfirm(form, 'acknowledgeShortfall', allocatedMinor);
   const next = amountOrNull(form.values.amount, currency);
   const short = next !== null && next < allocatedMinor;
   return (
@@ -160,6 +188,7 @@ function GlobalDialog({ close }: Close) {
               São {money(allocatedMinor - next!)} a menos do que há nos cofrinhos. Nenhum valor novo pode ser alocado enquanto a diferença existir.
             </Alert>
             <Check name="acknowledgeShortfall">Registrar o saldo abaixo do total alocado</Check>
+            {reconfirm}
           </>
         )}
       </Form>
@@ -172,6 +201,7 @@ function Shortfall({ form, amount }: { form: FormState; amount: number | null })
   const { snap } = useApp();
   const { money } = useFormat();
   const available = snap.summary.availableMinor;
+  const reconfirm = useReconfirm(form, 'adjust', available);
   if (amount === null || amount <= available) return null;
   const gap = amount - available;
   const canAdjust = snap.me.permissions.includes('updateGlobal');
@@ -186,6 +216,7 @@ function Shortfall({ form, amount }: { form: FormState; amount: number | null })
       {canAdjust && (
         <>
           <Check name="adjust">Aumentar o saldo global em {money(gap)}</Check>
+          {reconfirm}
           {form.values.adjust && <Input name="reason" label="Motivo do ajuste" maxLength={300} />}
         </>
       )}
@@ -230,6 +261,7 @@ function MoveDialog({ close, mode, piggyId }: Close & { mode: 'allocate' | 'with
         })}>
         <Select name="piggyId" label="Cofrinho">
           {choices.map((p) => <option key={p.id} value={p.id}>{p.name} ({money(p.balanceMinor)})</option>)}
+          {!piggy && <option value={form.values.piggyId}>Escolha um cofrinho</option>}
         </Select>
         <AmountInput name="amount" label="Valor" currency={currency} data-autofocus />
         {/* A date typed halfway reads as empty, which the server would take for today. */}
@@ -327,6 +359,7 @@ function TransferDialog({ close, fromId }: Close & { fromId?: string | undefined
       })}>
         <Select name="fromId" label="De">
           {choices.map((p) => <option key={p.id} value={p.id}>{p.name} ({money(p.balanceMinor)})</option>)}
+          {!from && <option value={form.values.fromId}>Escolha um cofrinho</option>}
         </Select>
         <Select name="toId" label="Para">
           {choices.filter((p) => p.id !== form.values.fromId).map((p) => (
@@ -373,17 +406,19 @@ function AccessFields({ form, members, ownerId }: { form: FormState; members: Me
   );
 }
 
-const accessList = (access: Record<string, string>) =>
-  Object.entries(access).filter(([, level]) => level).map(([userId, level]) => ({ userId, level }));
+/** Someone who left the space while the form was open is not sent. */
+const accessList = (access: Record<string, string>, members: Member[]) =>
+  Object.entries(access).filter(([userId, level]) => level && members.some((m) => m.userId === userId))
+    .map(([userId, level]) => ({ userId, level }));
 
 function AccessDialog({ close, piggy }: Close & { piggy: Piggy }) {
   const { snap, command } = useApp();
-  const form = useForm({ access: Object.fromEntries(piggy.members.map((m) => [m.userId, m.level])) });
+  const form = useForm({ access: Object.fromEntries(piggy.members.map((m) => [m.userId, m.level])) }, { follow: true });
   return (
     <Dialog title={`Membros de ${piggy.name}`} onClose={close}>
       <p className="muted">Quem criou o cofrinho e os proprietários do espaço sempre têm acesso total.</p>
       <Form form={form} submit="Salvar membros" onCancel={close} onSubmit={form.submit(async (v) => {
-        await command('piggy.access', { piggyId: piggy.id, access: accessList(v.access) }, 'Membros salvos', form.opId);
+        await command('piggy.access', { piggyId: piggy.id, access: accessList(v.access, snap.members) }, 'Membros salvos', form.opId);
         close();
       })}>
         <AccessFields form={form} members={snap.members} ownerId={piggy.ownerId} />
@@ -415,7 +450,7 @@ function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
       ? Object.fromEntries(copyOf.members.map((m) => [m.userId, m.level]))
       : {},
     adjust: false, reason: '',
-  });
+  }, { follow: piggy !== undefined });
   const initial = form.values.initialAmount ? amountOrNull(form.values.initialAmount, currency) : null;
   const ownershipOptions = [
     (can('createPersonal') || piggy?.ownership === 'personal') && ['personal', 'Pessoal: só você'],
@@ -438,7 +473,7 @@ function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
             return;
           }
           const result = await command('piggy.create', {
-            ...v, spaceId: snap.space.id, access: accessList(v.access),
+            ...v, spaceId: snap.space.id, access: accessList(v.access, snap.members),
             adjustGlobal: adjustment(v, initial, snap.summary.availableMinor),
           }, `${v.name.trim()}: cofrinho criado`, form.opId);
           close();
@@ -494,6 +529,7 @@ function ArchiveDialog({ close, piggy }: Close & { piggy: Piggy }) {
   const { command } = useApp();
   const { money } = useFormat();
   const form = useForm({ releaseFunds: false });
+  const reconfirm = useReconfirm(form, 'releaseFunds', piggy.balanceMinor);
   return (
     <Dialog title={`Arquivar ${piggy.name}`} onClose={close}>
       <p className="muted">Ele sai da lista de ativos e mantém o histórico. Você pode reativá-lo depois.</p>
@@ -506,6 +542,7 @@ function ArchiveDialog({ close, piggy }: Close & { piggy: Piggy }) {
         {piggy.balanceMinor > 0 && (
           <Check name="releaseFunds">Devolver {money(piggy.balanceMinor)} ao saldo disponível</Check>
         )}
+        {reconfirm}
       </Form>
     </Dialog>
   );
@@ -521,7 +558,7 @@ function SourceDialog({ close, sourceId }: Close & { sourceId?: string }) {
     currency: source?.currency ?? snap.space.currency, balance: '', effectiveDate: snap.me.today,
     description: source?.description ?? '', notes: source?.notes ?? '',
     visibility: source?.visibility ?? (household && canShare ? 'shared' : 'personal'),
-  });
+  }, { follow: source !== undefined });
   return (
     <Dialog title={source ? `Editar ${source.name}` : 'Adicionar uma fonte financeira'} onClose={close}>
       <Form form={form} submit={source ? 'Salvar alterações' : 'Adicionar fonte'} onCancel={close} onSubmit={form.submit(async (v) => {
@@ -574,6 +611,7 @@ function BalanceDialog({ close, sourceId }: Close & { sourceId?: string | undefi
       })}>
         <Select name="sourceId" label="Fonte">
           {choices.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          {!source && <option value={form.values.sourceId}>Escolha uma fonte</option>}
         </Select>
         {source && (
           <>
