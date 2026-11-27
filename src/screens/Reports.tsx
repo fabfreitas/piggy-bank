@@ -57,7 +57,7 @@ export function Reports() {
 
       <section className="block" aria-labelledby="goals">
         <div className="panel__head"><h2 id="goals">Metas e ritmo mensal</h2></div>
-        <p className="muted small block__note">A média recente considera os últimos três meses, ou desde a criação do cofrinho, se for menos tempo.</p>
+        <p className="muted small block__note">A média recente considera os últimos três meses, ou desde que o cofrinho começou, se for menos tempo.</p>
         <div className="panel panel--flush">
           {goals.length ? (
             <table className="table table--stack">

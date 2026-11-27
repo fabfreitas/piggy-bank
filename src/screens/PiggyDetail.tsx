@@ -1,9 +1,10 @@
 import {
   Archive, ArchiveRestore, ArrowLeft, ArrowLeftRight, Copy, Minus, PenLine, Plus, RotateCcw, ShoppingBag, Users,
 } from 'lucide-react';
+import { balanceHistory } from '../../shared/history.ts';
 import { percentText } from '../../shared/money.ts';
 import { ACCESS_LEVELS, atLeast } from '../../shared/permissions.ts';
-import { CATEGORIES, PRIORITIES, type LedgerEntry, type Piggy } from '../../shared/types.ts';
+import { CATEGORIES, PRIORITIES } from '../../shared/types.ts';
 import { ActionButton } from '../components/actions.tsx';
 import { Activity } from '../components/cards.tsx';
 import { StepChart } from '../components/charts.tsx';
@@ -13,15 +14,6 @@ import {
 import { useApp, useFormat } from '../lib/app.tsx';
 import { Link } from '../lib/router.tsx';
 import { LAST_LIST } from '../lib/stored.ts';
-
-function balanceHistory(piggy: Piggy, entries: LedgerEntry[]) {
-  const days = new Map<string, number>();
-  for (const e of [...entries].reverse()) {
-    const mine = e.piggyId === piggy.id ? e.balanceMinor : e.counterPiggyId === piggy.id ? e.counterBalanceMinor : null;
-    if (mine !== null) days.set(e.effectiveDate, mine);
-  }
-  return [...days];
-}
 
 export function PiggyDetail({ id }: { id: string }) {
   const { snap, command, toast } = useApp();
@@ -38,7 +30,7 @@ export function PiggyDetail({ id }: { id: string }) {
     );
   }
   const entries = snap.ledger.filter((e) => e.piggyId === id || e.counterPiggyId === id);
-  const history = balanceHistory(piggy, entries);
+  const history = balanceHistory(id, entries);
   const today = snap.me.today;
   if (history.length && history[history.length - 1]![0] < today) history.push([today, piggy.balanceMinor]);
   const active = piggy.status === 'active';

@@ -1,8 +1,9 @@
 // The calculation engine's reads and its single way of writing money.
+import { withdrawableOn, type Movement } from '../shared/history.ts';
 import type { Currency } from '../shared/money.ts';
 import { assertMinor } from '../shared/money.ts';
 import type { LedgerKind } from '../shared/types.ts';
-import { get, run, type DB, type Row } from './db.ts';
+import { all, get, run, type DB, type Row } from './db.ts';
 
 export interface NewEntry {
   spaceId: string;
@@ -51,6 +52,16 @@ export function piggyBalance(db: DB, piggyId: string): number {
      FROM ledger WHERE piggy_id = :id OR counter_piggy_id = :id`,
     { id: piggyId })!;
   return assertMinor(row.total as number);
+}
+
+/** The most that can be taken out of a piggy bank with a given date. */
+export function piggyWithdrawableOn(db: DB, piggyId: string, date: string): number {
+  const rows = all(db,
+    `SELECT seq, kind, piggy_id AS piggyId, counter_piggy_id AS counterPiggyId, amount_minor AS amountMinor,
+       balance_minor AS balanceMinor, counter_balance_minor AS counterBalanceMinor, effective_date AS effectiveDate
+     FROM ledger WHERE piggy_id = :id OR counter_piggy_id = :id`,
+    { id: piggyId });
+  return assertMinor(withdrawableOn(piggyId, rows as unknown as Movement[], date));
 }
 
 /** Everything allocated in a space. Transfers move money between boxes, so they do not count. */

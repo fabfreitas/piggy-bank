@@ -121,7 +121,7 @@ test('the demo goals report what they need and what was added lately', () => {
 test('pace compares the recent monthly average with what is needed', () => {
   const input: GoalInput = {
     targetMinor: 120_000, targetDate: '2027-11-15', active: true, balanceMinor: 0, spentMinor: 0, recentMinor: 30_000,
-    markedComplete: false, createdOn: '2026-01-01', today: '2026-11-26',
+    markedComplete: false, startedOn: '2026-01-01', today: '2026-11-26',
   };
   // 12 months left for 1,200: 100 a month. 300 over three months is exactly that.
   assert.equal(goalStatus(input).monthlyNeededMinor, 10_000);
@@ -129,8 +129,8 @@ test('pace compares the recent monthly average with what is needed', () => {
   assert.equal(goalStatus({ ...input, recentMinor: 29_997 }).pace, 'behind');
   assert.equal(goalStatus({ ...input, recentMinor: -5_000 }).pace, 'behind');
   // Six weeks old: the average runs over its own age, not three months.
-  assert.equal(goalStatus({ ...input, createdOn: '2026-10-12', recentMinor: 15_000 }).pace, 'on-track');
-  assert.equal(goalStatus({ ...input, createdOn: '2026-11-20' }).pace, 'new');
+  assert.equal(goalStatus({ ...input, startedOn: '2026-10-12', recentMinor: 15_000 }).pace, 'on-track');
+  assert.equal(goalStatus({ ...input, startedOn: '2026-11-20' }).pace, 'new');
   const late = goalStatus({ ...input, targetDate: '2026-11-25' });
   assert.deepEqual([late.pace, late.overdue, late.monthlyNeededMinor], ['behind', true, null]);
   assert.equal(goalStatus({ ...input, targetDate: null }).pace, null);

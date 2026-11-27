@@ -2,7 +2,7 @@
 
 /** The window over which recent contributions are measured. */
 export const RECENT_DAYS = 90;
-/** A piggy bank younger than this has no history to judge its pace by. */
+/** A piggy bank with less history than this has none to judge its pace by. */
 const NEW_FOR_DAYS = 30;
 const DAYS_A_MONTH = 30;
 
@@ -32,7 +32,8 @@ export interface GoalInput {
   /** Change in the saved amount over the last RECENT_DAYS days. */
   recentMinor: number;
   markedComplete: boolean;
-  createdOn: string;
+  /** The day its history begins: when it was created, or its first movement if dated earlier. */
+  startedOn: string;
   today: string;
 }
 
@@ -52,7 +53,7 @@ export function monthsUntil(today: string, target: string): number {
 export function goalStatus(g: GoalInput): Goal {
   const savedMinor = g.balanceMinor + g.spentMinor;
   const completed = g.markedComplete || (g.targetMinor !== null && savedMinor >= g.targetMinor);
-  const ageDays = Math.round((Date.parse(g.today) - Date.parse(g.createdOn)) / 86_400_000);
+  const ageDays = Math.round((Date.parse(g.today) - Date.parse(g.startedOn)) / 86_400_000);
   const months = Math.min(Math.max(ageDays / DAYS_A_MONTH, 1), RECENT_DAYS / DAYS_A_MONTH);
   const recentMonthlyMinor = Math.round(g.recentMinor / months);
 
