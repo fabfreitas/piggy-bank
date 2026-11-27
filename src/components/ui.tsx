@@ -1,14 +1,15 @@
 import {
   Armchair, Baby, Banknote, Bike, Bitcoin, Car, ChartLine, CircleCheck, Gift, GraduationCap, Hammer, HeartPulse, House, Landmark,
-  Laptop, PawPrint, PiggyBank, Plane, Shield, Smartphone, TrendingDown, TrendingUp, Umbrella, User, Users, Vault, Wallet,
+  Laptop, Monitor, Moon, PawPrint, PiggyBank, Plane, Shield, Smartphone, Sun, TrendingDown, TrendingUp, Umbrella, User, Users, Vault, Wallet,
   WalletCards,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { Goal } from '../../shared/goal.ts';
 import { percentOf, percentText } from '../../shared/money.ts';
-import type { Ownership, Piggy, PiggyIcon, SourceType } from '../../shared/types.ts';
+import type { Ownership, PiggyIcon, SourceType } from '../../shared/types.ts';
 import { useFormat } from '../lib/app.tsx';
+import { setTheme, useTheme, type Theme } from '../lib/theme.ts';
 
 export const PIGGY_GLYPHS: Record<PiggyIcon, LucideIcon> = {
   'piggy-bank': PiggyBank, shield: Shield, car: Car, plane: Plane, house: House, 'graduation-cap': GraduationCap,
@@ -38,10 +39,27 @@ export function Glyph({ icon: Icon, size = 'md' }: { icon: LucideIcon; size?: 's
   );
 }
 
-export function PageHeader({ title, intro, children }: { title: string; intro?: ReactNode; children?: ReactNode }) {
+/** Light, dark or the system's. As icons alone, each keeps its name for screen readers and as a tooltip. */
+export function ThemeChoice({ iconOnly = false }: { iconOnly?: boolean }) {
+  const theme = useTheme();
+  const option = (key: Theme, Icon: LucideIcon, label: string): [Theme, ReactNode, string?] =>
+    [key, <><Icon aria-hidden="true" />{!iconOnly && label}</>, iconOnly ? label : undefined];
+  return (
+    <div className="theme-choice">
+      <Segmented label="Tema" value={theme} onChange={setTheme}
+        options={[option('system', Monitor, 'Sistema'), option('light', Sun, 'Claro'), option('dark', Moon, 'Escuro')]} />
+    </div>
+  );
+}
+
+export function useTitle(title: string) {
   useEffect(() => {
     document.title = `${title} · Piggy Bank`;
   }, [title]);
+}
+
+export function PageHeader({ title, intro, children }: { title: string; intro?: ReactNode; children?: ReactNode }) {
+  useTitle(title);
   return (
     <header className="page-head">
       <div>
@@ -120,32 +138,24 @@ export function Progress({ value, target, label }: { value: number; target: numb
   );
 }
 
-/** A goal's progress as a ring. Without a target there is nothing to fill, so its icon stands there. */
-export function GoalRing({ piggy }: { piggy: Piggy }) {
-  const { targetMinor, goal, icon, name } = piggy;
-  if (targetMinor === null) {
-    const Icon = PIGGY_GLYPHS[icon];
-    return <span className="goal-ring goal-ring--open" aria-hidden="true"><Icon /></span>;
-  }
-  const filled = Math.min(percentOf(goal.savedMinor, targetMinor), 100);
-  const text = percentText(goal.savedMinor, targetMinor);
+const TICKS = 40;
+
+/** A share drawn as a row of ticks, the last filled one standing taller under its figure. */
+export function Ticks({ percent, text, label, done = false, over = false }: {
+  percent: number; text: string; label: string; done?: boolean; over?: boolean;
+}) {
+  const shown = Math.max(0, Math.min(percent, 100));
+  const filled = shown === 0 ? 0 : Math.max(1, Math.round((shown / 100) * TICKS));
   return (
-    <div
-      className={`goal-ring${goal.completed ? ' goal-ring--done' : ''}`}
-      role="progressbar"
-      aria-label={`Progresso de ${name}`}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={filled}
-      aria-valuetext={`${text} da meta`}
-    >
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle className="goal-ring__track" cx="50" cy="50" r="44" />
-        {/* pathLength makes the dash a percentage; at nothing, the round cap would still draw a dot */}
-        <circle className="goal-ring__fill" cx="50" cy="50" r="44" pathLength="100" transform="rotate(-90 50 50)"
-          strokeDasharray="100" strokeDashoffset={100 - filled} opacity={filled > 0 ? 1 : 0} />
-      </svg>
-      <strong aria-hidden="true">{text}</strong>
+    <div className={`ticks${done ? ' ticks--done' : ''}${over ? ' ticks--over' : ''}`} role="progressbar" aria-label={label}
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={shown} aria-valuetext={text}>
+      {/* the figure follows the last filled tick, staying inside both ends */}
+      <strong aria-hidden="true" style={{ left: `${shown}%`, translate: `-${shown}% 0` }}>{text}</strong>
+      <span aria-hidden="true">
+        {Array.from({ length: TICKS }, (_, i) => (
+          <i key={i} className={i < filled ? (i === filled - 1 ? 'ticks__on ticks__last' : 'ticks__on') : undefined} />
+        ))}
+      </span>
     </div>
   );
 }
@@ -178,7 +188,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
   return (
     <div className="segmented" role="group" aria-label={label}>
       {options.map(([key, content, name]) => (
-        <button key={key} type="button" aria-pressed={key === value} aria-label={name} onClick={() => onChange(key)}>
+        <button key={key} type="button" aria-pressed={key === value} aria-label={name} title={name} onClick={() => onChange(key)}>
           {content}
         </button>
       ))}
