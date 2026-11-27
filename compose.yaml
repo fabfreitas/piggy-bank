@@ -1,0 +1,19 @@
+name: piggy-bank
+
+services:
+  app:
+    build: .
+    image: piggy-bank
+    init: true
+    restart: unless-stopped
+    ports:
+      # Open to the home network. PIGGY_BIND=127.0.0.1 keeps it to this computer.
+      - '${PIGGY_BIND:-0.0.0.0}:8787:8787'
+    environment:
+      # Decides which day and month an entry falls in.
+      TZ: ${PIGGY_TZ:-Europe/Lisbon}
+    volumes:
+      - data:/app/data
+
+volumes:
+  data:
