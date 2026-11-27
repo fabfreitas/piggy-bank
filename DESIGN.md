@@ -36,7 +36,7 @@ colors:
   data-out: "#d23039"
   data-allocated: "#0a6580"
   data-available: "#b96108"
-  data-global: "#12181c"
+  data-sources: "#12181c"
   data-fourth: "#b97400"
   tick: "rgb(18 40 50 / .17)"
   sky-shade: "rgb(2 46 64 / .3)"
@@ -74,7 +74,7 @@ colors:
   dark-data-out: "#ff7a81"
   dark-data-allocated: "#74d5ec"
   dark-data-available: "#f0a04a"
-  dark-data-global: "#edf6f8"
+  dark-data-sources: "#edf6f8"
   dark-data-fourth: "#eeb04a"
   dark-tick: "rgb(255 255 255 / .18)"
   dark-sky-shade: "rgb(0 14 20 / .18)"
@@ -299,7 +299,7 @@ system sans.
 ### Hierarchy
 - **Display** (400): the screen title, on the wallpaper in white. 34px on the phone overview.
 - **Hero amount** (500, tabular): the free amount. 34px on phones.
-- **Amount** (500, tabular): the figure that leads a card; 34px for the global balance, 26px on phones. The
+- **Amount** (500, tabular): the figure that leads a card; 34px for the sources total, 26px on phones. The
   figure on a detail screen runs from 34px to 48px.
 - **Headline** (600, 18px) and **Title** (600, 16px): section and card names.
 - **Body** (400, 16px, 1.5).
@@ -316,8 +316,8 @@ page and gains a dark teal body once the wallpaper is left behind (where scroll-
 motion is allowed).
 
 The overview is a four-column grid: title and free-amount tray in the first column, the goal filter centred,
-the week and latest movements in the fourth, then goals and charts in three columns beside a tall global
-balance card. Goals form a grid with a minimum card width of 290px, and the chart cards continue it. A bar
+the week and latest movements in the fourth, then goals and charts in three columns beside a tall sources
+total card. Goals form a grid with a minimum card width of 290px, and the chart cards continue it. A bar
 with shortcuts and search floats at the foot.
 
 Other screens put the title and its actions on a 360px band of wallpaper, then cards.
@@ -325,7 +325,7 @@ Other screens put the title and its actions on a 360px band of wallpaper, then c
 Below 1280px the overview has three columns and the logo drops its name. Below 960px it becomes one column, the
 top menu gives way to a floating bottom bar with a central add button, the search bar is hidden and the plan
 reminder appears above the goals. Below 720px tables become one block per row. Below 640px the round actions
-under the free amount are left to the add button, except the one that sets a missing global balance, and goals
+under the free amount are left to the add button, except the one that adds the first source, and goals
 start on the first screen. At 359px and below the account menu gives up its room; it stays under "Mais".
 
 ## Elevation & Depth
@@ -398,9 +398,9 @@ pointer. A goal without a target says so over a short faint rule.
 
 ### Ticks, dots and ruler
 **Ticks:** 40 thin marks; the filled ones green, the last one taller under its percentage; red when the amount
-set aside passes the global balance. Table progress uses the same texture. **Dots:** one field of dots per
-category, width by share, with percentage and legend. **Ruler:** short rules down the global balance card with
-one red mark for the total held in sources. Each has its figure in text for screen readers or beside it.
+set aside passes the sources total. Table progress uses the same texture. **Dots:** one field of dots per
+category, width by share, with percentage and legend. **Ruler:** short rules down the sources total card with
+one red mark for the amount set aside against it. Each has its figure in text for screen readers or beside it.
 
 ### Overview bar
 Shortcut pills over a search field with round buttons. It finds goals, sources and screens. It is a search,

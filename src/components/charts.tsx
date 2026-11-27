@@ -25,7 +25,7 @@ function niceStep(max: number): number {
 export interface Series {
   key: string;
   label: string;
-  tone: 'allocated' | 'global';
+  tone: 'allocated' | 'sources';
   values: number[];
 }
 
@@ -135,18 +135,18 @@ export function StepChart({ dates, series, label, currency }: {
   );
 }
 
-/** Global and allocated balances, carried forward to today. */
+/** What the sources hold and what is set aside, carried forward to today. */
 export function TrendChart({ trend, today }: { trend: TrendPoint[]; today: string }) {
   const last = trend[trend.length - 1];
   if (!last) return <p className="muted">O histórico aparece depois do primeiro saldo registrado.</p>;
   const points = last.date < today ? [...trend, { ...last, date: today }] : trend;
   return (
     <StepChart
-      label="Saldo global e total alocado ao longo do tempo"
+      label="Total nas fontes e total separado ao longo do tempo"
       dates={points.map((p) => p.date)}
       series={[
-        { key: 'global', label: 'Saldo global', tone: 'global', values: points.map((p) => p.globalMinor) },
-        { key: 'allocated', label: 'Alocado', tone: 'allocated', values: points.map((p) => p.allocatedMinor) },
+        { key: 'sources', label: 'Total nas fontes', tone: 'sources', values: points.map((p) => p.sourcesMinor) },
+        { key: 'allocated', label: 'Separado', tone: 'allocated', values: points.map((p) => p.allocatedMinor) },
       ]}
     />
   );

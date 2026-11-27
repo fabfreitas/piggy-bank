@@ -53,7 +53,7 @@ test('a viewer reads and changes nothing', () => {
   assert.equal(w.snap(w.viewer).piggies.length, 4);
   for (const [type, payload] of [
     ['piggy.allocate', { piggyId: w.piggy('Carro novo'), amount: '1' }],
-    ['global.set', { spaceId: w.home, amount: '1' }],
+    ['piggy.spend', { piggyId: w.piggy('Carro novo'), sourceId: 'updated', amount: '1', note: 'x' }],
     ['source.balance', { sourceId: w.source('Wise'), balance: '1' }],
     ['member.add', { spaceId: w.home, email: w.admin.email, role: 'owner' }],
   ] as const) {

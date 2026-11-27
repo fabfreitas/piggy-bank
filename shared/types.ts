@@ -87,7 +87,6 @@ export type Permission =
   | 'manageSources'
   | 'createPersonal'
   | 'createShared'
-  | 'updateGlobal'
   | 'manageMembers';
 
 export interface PiggyMember {
@@ -142,6 +141,7 @@ export interface Source {
 }
 
 export type LedgerKind =
+  /** The hand-typed global balance of earlier versions. Kept as history; nothing writes it any more. */
   | 'global.set'
   | 'piggy.created'
   | 'piggy.updated'
@@ -198,22 +198,30 @@ export interface Notice {
   href: string;
 }
 
+/** In place of a source, when spending money whose source already has its new balance. */
+export const SOURCE_ALREADY_UPDATED = 'updated';
+
 export interface Summary {
-  globalMinor: number | null;
-  globalDate: string | null;
+  /** Every active source in the space currency, those this viewer may not open included. */
+  sourcesMinor: number;
+  /** Part of "sources" that sits in sources this viewer may not open. */
+  hiddenSourcesMinor: number;
+  /** Whether any source counts toward the total. */
+  hasSources: boolean;
   allocatedMinor: number;
   /** Part of "allocated" that sits in piggy banks this viewer may not open. */
   hiddenAllocatedMinor: number;
+  /** Sources less allocated. */
   availableMinor: number;
-  /** Visible, active sources in the space currency. */
-  sourcesMinor: number;
-  sourceCount: number;
+  /** Visible, active sources in other currencies. They are not part of any total above. */
   otherCurrencies: { currency: Currency; totalMinor: number; count: number }[];
+  /** The last global balance typed in an earlier version, if there was one. It counts for nothing. */
+  previousGlobal: { balanceMinor: number; date: string } | null;
 }
 
 export interface TrendPoint {
   date: string;
-  globalMinor: number;
+  sourcesMinor: number;
   allocatedMinor: number;
 }
 

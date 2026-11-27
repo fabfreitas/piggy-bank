@@ -514,9 +514,9 @@
           "#f8efe6"
         ]
       },
-      "data-global": {
-        "role": "data-global",
-        "displayName": "Data global",
+      "data-sources": {
+        "role": "data-sources",
+        "displayName": "Data sources",
         "canonical": "#12181c",
         "tonalRamp": [
           "#040607",
@@ -1084,9 +1084,9 @@
           "#fef6ed"
         ]
       },
-      "dark-data-global": {
-        "role": "dark-data-global",
-        "displayName": "Dark data global",
+      "dark-data-sources": {
+        "role": "dark-data-sources",
+        "displayName": "Dark data sources",
         "canonical": "#edf6f8",
         "tonalRamp": [
           "#3b3e3e",

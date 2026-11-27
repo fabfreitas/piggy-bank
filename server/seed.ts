@@ -61,8 +61,6 @@ export function seed(db: DB, today = new Date()): DemoLogins {
   as(owner, 190, 'member.add', { spaceId: home, email: logins.emails.member, role: 'member' });
   as(owner, 189, 'member.add', { spaceId: home, email: logins.emails.viewer, role: 'viewer' });
 
-  as(owner, 180, 'global.set', { spaceId: home, amount: '38400', effectiveDate: iso(ago(180)), note: 'Saldo inicial' });
-
   const source = (actor: User, name: string, institution: string, type: string, balance: string) =>
     as(actor, 180, 'source.create', {
       spaceId: home, name, institution, type, balance, currency: 'EUR', visibility: 'shared', effectiveDate: iso(ago(180)),
@@ -95,8 +93,6 @@ export function seed(db: DB, today = new Date()): DemoLogins {
 
   const move = (actor: User, days: number, name: string, amount: string, note = '') =>
     timeline.push([days, () => { as(actor, days, 'piggy.allocate', { piggyId: piggies[name], amount, note }); }]);
-  const total = (actor: User, days: number, amount: string, note: string) =>
-    timeline.push([days, () => { as(actor, days, 'global.set', { spaceId: home, amount, note }); }]);
   const balance = (actor: User, days: number, sourceId: string, value: string, note = '') =>
     timeline.push([days, () => {
       as(actor, days, 'source.balance', { sourceId, balance: value, note, effectiveDate: iso(ago(days)) });
@@ -104,18 +100,14 @@ export function seed(db: DB, today = new Date()): DemoLogins {
 
   move(owner, 175, 'Reserva de emergência', '6500', 'Vindo da poupança geral');
   move(owner, 170, 'Carro novo', '7000');
-  total(member, 150, '41200', 'Bônus anual recebido');
   move(member, 148, 'Reforma da casa', '4200');
   move(owner, 119, 'Viagem em família', '1800');
-  total(owner, 95, '44750', 'Três meses de economia');
   move(member, 92, 'Reserva de emergência', '2000');
   move(owner, 90, 'Carro novo', '2500');
   move(member, 62, 'Reforma da casa', '2600', 'Orçamento da cozinha aprovado');
-  total(owner, 55, '47300', 'Restituição de imposto e sobra do salário');
   move(owner, 50, 'Viagem em família', '1600');
   move(member, 38, 'Reserva de emergência', '1300');
   move(owner, 30, 'Carro novo', '2000');
-  total(owner, 20, '50000', 'Revisão das contas no fim do mês');
   move(member, 15, 'Reforma da casa', '1200');
   move(owner, 9, 'Viagem em família', '750');
   timeline.push([6, () => {
@@ -139,13 +131,12 @@ export function seed(db: DB, today = new Date()): DemoLogins {
   balance(member, 12, invest, '15000', 'Extrato trimestral');
   balance(owner, 7, cash, '1500');
   balance(owner, 5, crypto, '5000', 'Valor de mercado de hoje');
-  balance(owner, 1, wise, '3000');
+  balance(owner, 1, wise, '3800');
 
   for (const [, event] of timeline.sort((a, b) => b[0] - a[0])) event();
 
   // The owner's own space, which nobody else can open.
   const own = get(db, `SELECT s.id FROM spaces s WHERE s.created_by = ? AND s.kind = 'personal'`, owner.id)!.id as string;
-  as(owner, 100, 'global.set', { spaceId: own, amount: '6400', note: 'Economias próprias', effectiveDate: iso(ago(100)) });
   as(owner, 99, 'source.create', {
     spaceId: own, name: 'Minha poupança', institution: 'ActivoBank', type: 'savings', balance: '6400',
     currency: 'EUR', effectiveDate: iso(ago(99)),

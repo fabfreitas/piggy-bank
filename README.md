@@ -1,7 +1,7 @@
 # Piggy Bank
 
-Savings goals for one person or a household: the global balance, what is allocated to piggy banks, what is
-still available, and where the money is actually kept.
+Savings goals for one person or a household: where the money is kept, what is allocated to piggy banks and
+what is still available.
 
 The interface and its messages are in Brazilian Portuguese. Amounts are in euros by default.
 
@@ -75,6 +75,13 @@ formats to Portuguese and renames personal spaces to "Pessoal". A copy of the da
 first, as `piggy-bank.db.antes-da-versao-1.bak`. Names, notes and history already recorded stay as they
 were written.
 
+Earlier versions had a global balance typed by hand; the available balance now comes from the financial
+sources. Nothing is converted or written on the first start: the old entries stay in the list of
+transactions, and the overview shows the last global balance next to the sources total until the two agree or
+the notice is dismissed (each browser remembers that). Where the sources hold less than the piggy banks, the
+available balance is negative until they are updated. There is no way back for what is recorded afterwards,
+so back up first.
+
 ### Demo accounts
 
 `npm run seed` makes up four logins and one password, and saves them in `data/contas-demonstracao.txt`:
@@ -106,25 +113,27 @@ local environment files are ignored by `.gitignore`; tests make up their own cre
 - Amounts are integers in minor units (cents). Typed text is parsed without floating point.
 - Balances are never stored as editable fields. They are derived from an append-only ledger; the database
   refuses to update or delete ledger and audit rows.
-- Available = global balance − allocated. Transfers leave the allocated total unchanged.
-- An allocation above the available balance is refused. Someone allowed to update the global balance may
-  confirm the exact shortfall with a reason, which records both changes together.
-- A global balance lower than the allocated total needs a confirmation and a reason. It then shows as a
-  warning everywhere, and nothing more can be allocated until the gap is closed.
-- Financial sources never change the global balance. Other currencies are totalled apart; there is no
-  exchange-rate conversion.
+- **Available = financial sources − allocated.** The sources counted are every active one in the space
+  currency, whoever may see it. Archived sources are left out, and so are other currencies, which are
+  totalled apart: there is no exchange-rate conversion. Nothing else is typed in as a total.
+- A space without sources has nothing available. Transfers leave the allocated total unchanged.
+- An allocation above the available balance is refused.
+- Updating or archiving a source may leave the piggy banks holding more than the sources. It goes through only
+  when the person confirms the exact amount that will be missing; a note is optional. It then shows as a
+  warning everywhere, and nothing more can be allocated until the gap is closed. Raising a source never asks.
 - Archiving a piggy bank first returns its money to the available balance, as a ledger entry.
 - Adding and removing money take the date it happened, today unless another is chosen. It cannot be in the
   future; there is no limit on how far back it goes, even before the piggy bank was created here. The
   available balance is checked as it stands today, not as it was on that date, so the history may show more
-  allocated than the global balance of the time. A raise of the global balance confirmed along the way is
-  dated today.
+  allocated than the sources held at the time.
 - A removal is refused if, on its date or any later one, it would leave the piggy bank below zero.
 - Balance charts, reports and the last seven days count money on its date. The list of transactions stays
   in the order of recording, and the resulting balance in its CSV is the one at the moment of recording.
-- **Spend** records money that has been paid out: the piggy bank and the global balance fall by the same
-  amount in one step, so the available balance does not move. It needs a reason, access to the piggy bank
-  and permission to update the global balance. It does not change any source.
+- **Spend** records money that has been paid out. The person chooses the source that paid: it and the piggy
+  bank fall by the same amount in one step, so the available balance does not move. The source must be active,
+  in the space currency, hold at least that amount and be one the person may change. With "Já atualizei a
+  fonte", for a balance that already leaves the payment out, only the piggy bank falls and the available
+  balance rises. Either way it needs a reason and access to add and remove money in the piggy bank.
 - A repeated submission of the same form is applied once.
 
 ## Goals
@@ -187,8 +196,13 @@ of the day or an expiry show up within about 20 seconds.
 - Permissions are enforced on the server. Private items are not sent to other people's browsers.
 - A personal piggy bank is visible to its owner only. In a household, others see the combined amount of
   private allocations (needed for a correct available balance), never names or history. With only one
-  private piggy bank, that total equals its amount. Spending from a private piggy bank shows to others as
-  a lower global balance, without its name or reason.
+  private piggy bank, that total equals its amount.
+- The same applies to sources a person may not see, private or, without the permission to see them, shared:
+  their balances count, and that person gets only their combined amount, never names, notes or entries. With
+  only one such source, that amount equals its balance. The chart of totals over time includes them, so its
+  changes can be followed there. The form for a private source says that it counts.
+- Spending from a private piggy bank shows, to whoever sees the source that paid, as a lower balance there,
+  without the piggy bank's name or the reason.
 - Space roles: owner, member, viewer, with per-member permissions. Shared piggy banks have their own
   member list (view, add and remove money, manage).
 - Administrators manage accounts, permissions, shared piggy bank access and system settings. They see no

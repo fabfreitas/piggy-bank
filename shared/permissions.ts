@@ -5,7 +5,6 @@ export const PERMISSIONS: Record<Permission, string> = {
   manageSources: 'Adicionar e atualizar fontes financeiras',
   createPersonal: 'Criar cofrinhos pessoais',
   createShared: 'Criar cofrinhos compartilhados',
-  updateGlobal: 'Atualizar o saldo global',
   manageMembers: 'Gerenciar membros e permissões',
 };
 export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
@@ -18,7 +17,7 @@ export const MEMBER_ROLES: Record<MemberRole, string> = {
 
 export const ROLE_DEFAULTS: Record<MemberRole, Permission[]> = {
   owner: ALL_PERMISSIONS,
-  member: ['viewSources', 'manageSources', 'createPersonal', 'createShared', 'updateGlobal'],
+  member: ['viewSources', 'manageSources', 'createPersonal', 'createShared'],
   viewer: ['viewSources'],
 };
 

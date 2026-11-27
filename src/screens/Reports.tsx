@@ -18,9 +18,10 @@ export function Reports() {
   if (summary.hiddenAllocatedMinor > 0) categories.push({ label: 'Cofrinhos privados de outras pessoas', value: summary.hiddenAllocatedMinor });
 
   const own = snap.sources.filter((s) => s.status === 'active' && s.currency === snap.space.currency);
-  const types = (Object.keys(SOURCE_TYPES) as SourceType[])
+  const types: { label: string; value: number }[] = (Object.keys(SOURCE_TYPES) as SourceType[])
     .map((t) => ({ label: SOURCE_TYPES[t], value: sum(own.filter((s) => s.type === t).map((s) => s.balanceMinor)) }))
     .filter((r) => r.value > 0).sort((a, b) => b.value - a.value);
+  if (summary.hiddenSourcesMinor > 0) types.push({ label: 'Fontes que você não vê', value: summary.hiddenSourcesMinor });
 
   // The last six months: allocated at each month's end, less the month before.
   const [year, month] = today.split('-').map(Number) as [number, number];
@@ -35,7 +36,7 @@ export function Reports() {
     <>
       <PageHeader title="Relatórios" intro={`${snap.space.name} · valores em ${snap.space.currency}`} />
 
-      <Panel title="Saldo global e alocações">
+      <Panel title="Total nas fontes e separado">
         <TrendChart trend={trend} today={today} />
       </Panel>
 

@@ -64,7 +64,7 @@ function Distribution({ due, edited, onEdit, onRestart }: {
   return (
     <>
       {availableMinor <= 0 && (
-        <Alert tone="warning">Não há saldo disponível para distribuir. Atualize o saldo global ou retire dinheiro de um cofrinho.</Alert>
+        <Alert tone="warning">Não há saldo disponível para distribuir. Atualize uma fonte ou retire dinheiro de um cofrinho.</Alert>
       )}
       {basis !== null && basis !== figures && (
         <Alert tone="info">

@@ -37,7 +37,7 @@
   /* data colours, told apart by lightness as well as hue, 3:1 on white */
   --data-allocated: #0a6580;
   --data-available: #b96108;
-  --data-global: #12181c;
+  --data-sources: #12181c;
   --data-in: #2b6a43;
   --data-out: #d23039;
   --data-4: #b97400;
@@ -96,7 +96,7 @@
   --good-soft: #11351f;
   --data-allocated: #74d5ec;
   --data-available: #f0a04a;
-  --data-global: #edf6f8;
+  --data-sources: #edf6f8;
   --data-in: #6cc98c;
   --data-out: #ff7a81;
   --data-4: #eeb04a;

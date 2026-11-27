@@ -76,6 +76,7 @@ export function allocatedTotal(db: DB, spaceId: string): number {
   return assertMinor(row.total as number);
 }
 
+/** The last global balance typed in an earlier version. Only shown, never counted. */
 export function latestGlobal(db: DB, spaceId: string): Row | undefined {
   return get(db, `SELECT * FROM ledger WHERE space_id = ? AND kind = 'global.set' ORDER BY seq DESC LIMIT 1`, spaceId);
 }
@@ -102,6 +103,24 @@ export function latestSourceBalance(db: DB, sourceId: string): Row {
     sourceId)!;
 }
 
+/**
+ * The money a space has: the latest balance of every active source in its
+ * currency, whoever may see it. Other currencies are not converted, so they do
+ * not count.
+ */
+export function sourcesTotal(db: DB, spaceId: string): number {
+  const row = get(db,
+    `SELECT COALESCE(SUM(l.balance_minor), 0) AS total
+     FROM sources s
+     JOIN spaces sp ON sp.id = s.space_id AND sp.currency = s.currency
+     JOIN ledger l ON l.seq = (SELECT MAX(seq) FROM ledger
+       WHERE source_id = s.id AND kind IN ('source.created','source.balance'))
+     WHERE s.space_id = ? AND s.status = 'active'`,
+    spaceId)!;
+  return assertMinor(row.total as number);
+}
+
+/** What can still be set aside: the sources less what the piggy banks hold. */
 export function availableTotal(db: DB, spaceId: string): number {
-  return assertMinor(((latestGlobal(db, spaceId)?.balance_minor as number | undefined) ?? 0) - allocatedTotal(db, spaceId));
+  return assertMinor(sourcesTotal(db, spaceId) - allocatedTotal(db, spaceId));
 }

@@ -5,7 +5,7 @@ import { brDate } from '../shared/date.ts';
 import { assertMinor, formatMoney, sum, type Currency } from '../shared/money.ts';
 import { ACCESS_LEVELS, ALL_PERMISSIONS, MEMBER_ROLES, PERMISSIONS, ROLE_DEFAULTS, effectivePermissions } from '../shared/permissions.ts';
 import {
-  CATEGORIES, ICON_LABELS, LOCALES, PIGGY_ICONS, PRIORITIES, SOURCE_TYPES,
+  CATEGORIES, ICON_LABELS, LOCALES, PIGGY_ICONS, PRIORITIES, SOURCE_ALREADY_UPDATED, SOURCE_TYPES,
   type AccessLevel, type MemberRole, type User,
 } from '../shared/types.ts';
 import { need, openPiggy, openSource, spaceContext, type SpaceContext } from './access.ts';
@@ -15,7 +15,7 @@ import { AppError, conflict, forbidden, invalid, notFound } from './errors.ts';
 import * as input from './input.ts';
 import type { Payload } from './input.ts';
 import {
-  allocatedTotal, append, availableTotal, lastMovementDate, latestGlobal, latestSourceBalance, localDate, markedComplete,
+  allocatedTotal, append, availableTotal, lastMovementDate, latestSourceBalance, localDate, markedComplete,
   piggyBalance, piggyWithdrawableOn,
 } from './ledger.ts';
 
@@ -57,49 +57,37 @@ function balanceDate(ctx: Context, value: unknown, previous: string | undefined)
   return date;
 }
 
-function writeGlobal(ctx: Context, space: SpaceContext, next: number, note: string, date: string, changes: string[] = []) {
-  const previous = (latestGlobal(ctx.db, space.id)?.balance_minor as number | undefined) ?? 0;
-  append(ctx.db, {
-    ...entry(ctx, space), kind: 'global.set', amountMinor: next - previous, balanceMinor: next,
-    note, effectiveDate: date, changes,
-  });
-}
-
-/**
- * The one way money enters a piggy bank. An allocation larger than the
- * available balance is refused, unless a person allowed to update the global
- * balance confirms the exact shortfall and gives a reason.
- */
+/** The one way money enters a piggy bank, never more than the available balance. */
 function allocate(
-  ctx: Context, space: SpaceContext, piggy: Row, amountMinor: number, note: string, adjust: unknown,
-  date = localDate(ctx.now),
+  ctx: Context, space: SpaceContext, piggy: Row, amountMinor: number, note: string, date = localDate(ctx.now),
 ) {
   const available = availableTotal(ctx.db, space.id);
   if (amountMinor > available) {
     const shortfall = assertMinor(amountMinor - available);
-    const canAdjust = space.permissions.includes('updateGlobal');
-    const request = adjust && typeof adjust === 'object' ? (adjust as Payload) : null;
-    if (!request) {
-      throw new AppError(409, 'insufficient_available',
-        `Há só ${money(Math.max(available, 0), space.currency)} disponível. Faltam ${money(shortfall, space.currency)}.`,
-        'amount', { availableMinor: available, shortfallMinor: shortfall, canAdjust });
-    }
-    need(space, 'updateGlobal');
-    const reason = input.text(request, 'reason', 'o motivo do ajuste', 300);
-    if (request.shortfallMinor !== shortfall) {
-      throw new AppError(409, 'insufficient_available',
-        'O saldo disponível mudou. Confira o novo valor que falta e confirme de novo.',
-        'amount', { availableMinor: available, shortfallMinor: shortfall, canAdjust });
-    }
-    const global = (latestGlobal(ctx.db, space.id)?.balance_minor as number | undefined) ?? 0;
-    writeGlobal(ctx, space, assertMinor(global + shortfall), reason, localDate(ctx.now),
-      ['Ajuste para cobrir uma alocação']);
+    throw new AppError(409, 'insufficient_available',
+      `Há só ${money(Math.max(available, 0), space.currency)} disponível. Faltam ${money(shortfall, space.currency)}.`,
+      'amount', { availableMinor: available, shortfallMinor: shortfall });
   }
   const balance = assertMinor(piggyBalance(ctx.db, piggy.id) + amountMinor);
   append(ctx.db, {
     ...entry(ctx, space), kind: 'piggy.allocate', piggyId: piggy.id, amountMinor, balanceMinor: balance, note,
     effectiveDate: date,
   });
+}
+
+/**
+ * A change that takes money out of the sources and leaves the piggy banks
+ * holding more than there is goes through only when the person confirms the
+ * exact amount that will be missing.
+ */
+function confirmShortfall(ctx: Context, space: SpaceContext, source: Row, takenMinor: number, p: Payload) {
+  if (takenMinor <= 0 || source.status !== 'active' || source.currency !== space.currency) return;
+  const gap = assertMinor(takenMinor - availableTotal(ctx.db, space.id));
+  if (gap <= 0 || p.acknowledgedShortfallMinor === gap) return;
+  const allocated = allocatedTotal(ctx.db, space.id);
+  throw new AppError(409, 'below_allocated',
+    `Há ${money(allocated, space.currency)} nos cofrinhos. Com esta mudança, as fontes ficam ${money(gap, space.currency)} abaixo disso. Confira o valor e confirme.`,
+    'acknowledgeShortfall', { allocatedMinor: allocated, gapMinor: gap });
 }
 
 function piggyFields(ctx: Context, p: Payload, currency: Currency, previousDate: string | null, previousPlan: number | null) {
@@ -202,6 +190,21 @@ export function changeMember(db: DB, spaceId: string, userId: string, p: Payload
   return changes;
 }
 
+/** The source a spend comes out of: one this person may change, in this space, holding enough. */
+function payingSource(ctx: Context, space: SpaceContext, sourceId: string, value: number) {
+  const { source } = openSource(ctx.db, ctx.actor.id, sourceId);
+  if (source.space_id !== space.id) throw invalid('Escolha uma fonte deste espaço.', 'sourceId');
+  if (source.status !== 'active') throw conflict(`${source.name} está arquivada. Reative-a primeiro.`, 'sourceId');
+  if (source.currency !== space.currency) {
+    throw invalid(`Escolha uma fonte em ${space.currency}. Não há conversão de moeda.`, 'sourceId');
+  }
+  const last = latestSourceBalance(ctx.db, source.id);
+  if (value > last.balance_minor) {
+    throw invalid(`${source.name} tem ${money(last.balance_minor, space.currency)}. Atualize o saldo dela primeiro.`, 'sourceId');
+  }
+  return { source, last };
+}
+
 const SOURCE_FIELDS = {
   name: 'Nome', institution: 'Instituição', type: 'Tipo', description: 'Descrição', notes: 'Anotações',
   visibility: 'Quem vê',
@@ -214,27 +217,6 @@ function sourceText(field: keyof typeof SOURCE_FIELDS, value: string): string {
 }
 
 const handlers: Record<string, Handler> = {
-  'global.set'(ctx, p) {
-    const space = spaceContext(ctx.db, p.spaceId, ctx.actor.id);
-    need(space, 'updateGlobal');
-    const next = input.amount(p, 'amount', 'o saldo global', space.currency);
-    const date = balanceDate(ctx, p.effectiveDate, latestGlobal(ctx.db, space.id)?.effective_date);
-    const note = input.optionalText(p, 'note', 'a observação', 300);
-    const allocated = allocatedTotal(ctx.db, space.id);
-    const changes: string[] = [];
-    if (next < allocated) {
-      const details = { allocatedMinor: allocated, gapMinor: allocated - next };
-      if (!input.flag(p, 'acknowledgeShortfall')) {
-        throw new AppError(409, 'below_allocated',
-          `Há ${money(allocated, space.currency)} alocado nos cofrinhos. Este saldo fica ${money(allocated - next, space.currency)} abaixo disso.`,
-          'amount', details);
-      }
-      if (!note) throw invalid('Explique por que o saldo está abaixo do alocado.', 'note');
-      changes.push(`Registrado ${money(allocated - next, space.currency)} abaixo do total alocado`);
-    }
-    writeGlobal(ctx, space, next, note, date, changes);
-  },
-
   'piggy.create'(ctx, p) {
     const space = spaceContext(ctx.db, p.spaceId, ctx.actor.id);
     const ownership = input.choice<'personal' | 'shared'>(p, 'ownership', 'um tipo', ['personal', 'shared']);
@@ -256,7 +238,7 @@ const handlers: Record<string, Handler> = {
       const initial = input.amount(p, 'initialAmount', 'o primeiro valor', space.currency);
       if (initial > 0) {
         try {
-          allocate(ctx, space, piggy, initial, 'Primeira alocação', p.adjustGlobal);
+          allocate(ctx, space, piggy, initial, 'Primeira alocação');
         } catch (error) {
           if (error instanceof AppError && error.field === 'amount') error.field = 'initialAmount';
           throw error;
@@ -317,7 +299,7 @@ const handlers: Record<string, Handler> = {
     requireActive(piggy);
     const value = input.amount(p, 'amount', 'o valor', space.currency, { positive: true });
     const date = pastDate(ctx, p.effectiveDate);
-    allocate(ctx, space, piggy, value, input.optionalText(p, 'note', 'a observação', 300), p.adjustGlobal, date);
+    allocate(ctx, space, piggy, value, input.optionalText(p, 'note', 'a observação', 300), date);
   },
 
   'piggy.withdraw'(ctx, p) {
@@ -359,27 +341,24 @@ const handlers: Record<string, Handler> = {
   },
 
   /**
-   * Money leaves the accounts: the piggy bank and the global balance fall by the
-   * same amount in one step, so the available balance does not move.
+   * Money leaves the accounts: the piggy bank and the source that paid fall by
+   * the same amount in one step, so the available balance does not move. When
+   * the source already has its new balance, only the piggy bank falls.
    */
   'piggy.spend'(ctx, p) {
     const { piggy, space } = openPiggy(ctx.db, ctx.actor.id, p.piggyId, 'contribute');
-    need(space, 'updateGlobal');
     requireActive(piggy);
     const value = input.amount(p, 'amount', 'o valor', space.currency, { positive: true });
     const balance = piggyBalance(ctx.db, piggy.id);
     if (value > balance) {
       throw invalid(`${piggy.name} tem ${money(balance, space.currency)}. Adicione dinheiro antes para registrar um gasto maior.`, 'amount');
     }
-    const global = latestGlobal(ctx.db, space.id);
-    const total = (global?.balance_minor as number | undefined) ?? 0;
-    if (value > total) {
-      throw invalid(`O saldo global é de apenas ${money(total, space.currency)}. Atualize-o primeiro.`, 'amount');
-    }
+    const chosen = input.text(p, 'sourceId', 'de que fonte saiu o dinheiro', 80);
+    const paid = chosen === SOURCE_ALREADY_UPDATED ? null : payingSource(ctx, space, chosen, value);
     const refill = input.flag(p, 'refill');
     const complete = input.flag(p, 'completeGoal');
     if (refill && complete) throw invalid('Uma meta que precisa ser reposta não está concluída.', 'completeGoal');
-    const previous = [global?.effective_date as string | undefined, lastMovementDate(ctx.db, piggy.id)]
+    const previous = [paid?.last.effective_date as string | undefined, lastMovementDate(ctx.db, piggy.id)]
       .filter((d): d is string => Boolean(d)).sort().at(-1);
     const date = balanceDate(ctx, p.effectiveDate, previous);
     const note = input.text(p, 'note', 'em que o dinheiro foi gasto', 300);
@@ -388,8 +367,14 @@ const handlers: Record<string, Handler> = {
       ...entry(ctx, space), kind: refill ? 'piggy.draw' : 'piggy.spend', piggyId: piggy.id, amountMinor: value,
       balanceMinor: balance - value, note, effectiveDate: date,
     });
-    // Everyone in the space sees this entry, so it names neither the piggy bank nor the reason.
-    writeGlobal(ctx, space, assertMinor(total - value), '', date, ['Reduzido por um gasto de cofrinho']);
+    // Whoever sees the source sees this entry, so it names neither the piggy bank nor the reason.
+    if (paid) {
+      append(ctx.db, {
+        ...entry(ctx, space), kind: 'source.balance', sourceId: paid.source.id, amountMinor: -value,
+        balanceMinor: assertMinor(paid.last.balance_minor - value), effectiveDate: date,
+        changes: ['Reduzido por um gasto de cofrinho'],
+      });
+    }
     if (complete && !markedComplete(ctx.db, piggy.id)) {
       append(ctx.db, { ...entry(ctx, space), kind: 'piggy.completed', piggyId: piggy.id, effectiveDate: date });
     }
@@ -450,7 +435,7 @@ const handlers: Record<string, Handler> = {
       throw new AppError(409, 'insufficient_available',
         `Há ${money(Math.max(available, 0), space.currency)} disponível e a distribuição soma ${money(total, space.currency)}.`, 'items');
     }
-    for (const { piggy, value } of chosen) allocate(ctx, space, piggy, value, 'Plano mensal', undefined);
+    for (const { piggy, value } of chosen) allocate(ctx, space, piggy, value, 'Plano mensal');
   },
 
   'source.create'(ctx, p) {
@@ -508,19 +493,22 @@ const handlers: Record<string, Handler> = {
     if (source.status !== 'active') throw conflict(`${source.name} está arquivada. Reative-a primeiro.`);
     const last = latestSourceBalance(ctx.db, source.id);
     const balance = input.amount(p, 'balance', 'o novo saldo', source.currency);
+    const effectiveDate = balanceDate(ctx, p.effectiveDate, last.effective_date);
+    const note = input.optionalText(p, 'note', 'a observação', 300);
+    confirmShortfall(ctx, space, source, last.balance_minor - balance, p);
     append(ctx.db, {
       ...entry(ctx, space), currency: source.currency, kind: 'source.balance', sourceId: source.id,
-      amountMinor: balance - last.balance_minor, balanceMinor: balance,
-      effectiveDate: balanceDate(ctx, p.effectiveDate, last.effective_date),
-      note: input.optionalText(p, 'note', 'a observação', 300),
+      amountMinor: balance - last.balance_minor, balanceMinor: balance, effectiveDate, note,
     });
   },
 
   'source.archive'(ctx, p) {
     const { source, space } = openSource(ctx.db, ctx.actor.id, p.sourceId);
     if (source.status === 'archived') throw conflict(`${source.name} já está arquivada.`);
+    const note = input.optionalText(p, 'note', 'a observação', 300);
+    confirmShortfall(ctx, space, source, latestSourceBalance(ctx.db, source.id).balance_minor, p);
     run(ctx.db, `UPDATE sources SET status = 'archived' WHERE id = ?`, source.id);
-    append(ctx.db, { ...entry(ctx, space), currency: source.currency, kind: 'source.archived', sourceId: source.id });
+    append(ctx.db, { ...entry(ctx, space), currency: source.currency, kind: 'source.archived', sourceId: source.id, note });
   },
 
   'source.restore'(ctx, p) {

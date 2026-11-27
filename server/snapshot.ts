@@ -12,7 +12,7 @@ import { accessTo, canManageSource, canSeeSource, spaceContext } from './access.
 import { readSettings } from './auth.ts';
 import { isCurrencyLocked } from './commands.ts';
 import { all, type DB, type Row } from './db.ts';
-import { allocatedTotal, latestGlobal, localDate } from './ledger.ts';
+import { allocatedTotal, latestGlobal, localDate, sourcesTotal } from './ledger.ts';
 
 export const HIDDEN_PIGGY = 'Um cofrinho privado';
 
@@ -151,9 +151,10 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
     });
   }
 
+  const sourceRows = all(db, 'SELECT * FROM sources WHERE space_id = ? ORDER BY created_at', spaceId);
   const sourceNames = new Map<string, string>();
   const sources: Source[] = [];
-  for (const s of all(db, 'SELECT * FROM sources WHERE space_id = ? ORDER BY created_at', spaceId)) {
+  for (const s of sourceRows) {
     if (!canSeeSource(space, s)) continue;
     sourceNames.set(s.id, s.name);
     const points = history.get(s.id) ?? [];
@@ -207,51 +208,65 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
     });
   }
 
-  const global = latestGlobal(db, spaceId);
   const allocated = allocatedTotal(db, spaceId);
+  const total = sourcesTotal(db, spaceId);
   const counted = sources.filter((s) => s.status === 'active');
   const own = counted.filter((s) => s.currency === space.currency);
   const others = new Map<Currency, number[]>();
   for (const s of counted) {
     if (s.currency !== space.currency) others.set(s.currency, [...(others.get(s.currency) ?? []), s.balanceMinor]);
   }
+  // The sources in the space currency, seen or not: only these count.
+  const inCurrency = sourceRows.filter((s) => s.currency === space.currency);
+  const behind = new Set(inCurrency.map((s) => s.id as string));
+  const global = latestGlobal(db, spaceId);
   const summary: Summary = {
-    globalMinor: global?.balance_minor ?? null,
-    globalDate: global?.effective_date ?? null,
+    sourcesMinor: total,
+    hiddenSourcesMinor: total - sum(own.map((s) => s.balanceMinor)),
+    hasSources: inCurrency.some((s) => s.status === 'active'),
     allocatedMinor: allocated,
     hiddenAllocatedMinor: allocated - sum(piggies.map((p) => p.balanceMinor)),
-    availableMinor: (global?.balance_minor ?? 0) - allocated,
-    sourcesMinor: sum(own.map((s) => s.balanceMinor)),
-    sourceCount: counted.length,
+    availableMinor: total - allocated,
     otherCurrencies: [...others].map(([currency, values]) => ({ currency, totalMinor: sum(values), count: values.length })),
+    previousGlobal: global ? { balanceMinor: global.balance_minor, date: global.effective_date } : null,
   };
 
-  // Global and allocated at the end of each day that changed either. Totals only.
+  // Sources and allocated at the end of each day that changed either. Totals only.
   const events = rows
-    .filter((r) => ['global.set', 'piggy.allocate', 'piggy.withdraw', 'piggy.spend', 'piggy.draw'].includes(r.kind))
+    .filter((r) => (r.source_id
+      ? behind.has(r.source_id) && ['source.created', 'source.balance', 'source.archived', 'source.restored'].includes(r.kind)
+      : ['piggy.allocate', 'piggy.withdraw', 'piggy.spend', 'piggy.draw'].includes(r.kind)))
     .sort((a, b) => a.effective_date.localeCompare(b.effective_date) || a.seq - b.seq);
   const trend: TrendPoint[] = [];
-  let runningGlobal = 0;
+  const held = new Map<string, number>();
+  const archived = new Set<string>();
   let runningAllocated = 0;
   for (const e of events) {
-    if (e.kind === 'global.set') runningGlobal = e.balance_minor;
+    if (e.kind === 'source.created' || e.kind === 'source.balance') held.set(e.source_id, e.balance_minor);
+    else if (e.kind === 'source.archived') archived.add(e.source_id);
+    else if (e.kind === 'source.restored') archived.delete(e.source_id);
     else runningAllocated += e.kind === 'piggy.allocate' ? e.amount_minor : -e.amount_minor;
-    const point = { date: e.effective_date, globalMinor: runningGlobal, allocatedMinor: runningAllocated };
+    const point = {
+      date: e.effective_date,
+      sourcesMinor: sum([...held].filter(([id]) => !archived.has(id)).map(([, value]) => value)),
+      allocatedMinor: runningAllocated,
+    };
     if (trend[trend.length - 1]?.date === point.date) trend[trend.length - 1] = point;
     else trend.push(point);
   }
 
   const money = (v: number, c: Currency = space.currency) => formatMoney(v, c);
   const notices: Notice[] = [];
-  if (summary.globalMinor === null) {
+  if (summary.availableMinor < 0) {
     notices.push({
-      id: 'no-global', tone: 'info', title: 'Defina o saldo global',
-      detail: 'Os cofrinhos podem receber dinheiro quando houver um saldo para alocar.', href: '/',
+      id: 'over', tone: 'critical', title: 'O separado passa do total nas fontes',
+      detail: `Retire ${money(-summary.availableMinor)} dos cofrinhos ou atualize as fontes.`, href: '/piggy-banks',
     });
-  } else if (summary.availableMinor < 0) {
+  } else if (!summary.hasSources) {
+    const canAdd = !readOnly && space.permissions.includes('manageSources');
     notices.push({
-      id: 'over', tone: 'critical', title: 'O alocado passa do saldo global',
-      detail: `Retire ${money(-summary.availableMinor)} dos cofrinhos ou atualize o saldo global.`, href: '/piggy-banks',
+      id: 'no-sources', tone: 'info', title: canAdd ? 'Adicione a primeira fonte' : 'Ainda não há fontes',
+      detail: 'O disponível é a soma das fontes menos o que está nos cofrinhos.', href: '/sources',
     });
   }
   const pending = readOnly ? [] : piggies.filter((p) => p.plan.dueMinor > 0 && atLeast(p.myAccess, 'contribute'));

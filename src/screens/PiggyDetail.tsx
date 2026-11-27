@@ -36,7 +36,7 @@ export function PiggyDetail({ id }: { id: string }) {
   const active = piggy.status === 'active';
   const contribute = active && atLeast(piggy.myAccess, 'contribute');
   const manage = atLeast(piggy.myAccess, 'manage');
-  const spend = contribute && piggy.balanceMinor > 0 && snap.me.permissions.includes('updateGlobal');
+  const spend = contribute && piggy.balanceMinor > 0;
   const duplicate = snap.me.permissions.includes('createPersonal') || snap.me.permissions.includes('createShared');
   const { goal, plan } = piggy;
   const remaining = piggy.targetMinor === null ? null : Math.max(piggy.targetMinor - goal.savedMinor, 0);

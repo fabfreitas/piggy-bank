@@ -70,7 +70,7 @@ test('the history of a piggy bank counts both sides of a transfer and money spen
   const car = w.piggy('Carro novo');
   const trip = w.piggy('Viagem em família');
   w.act(w.owner, 'piggy.allocate', { piggyId: car, amount: '100', effectiveDate: '2026-01-05' });
-  w.act(w.owner, 'piggy.spend', { piggyId: car, amount: '1000', note: 'Pneus' });
+  w.act(w.owner, 'piggy.spend', { piggyId: car, sourceId: w.source('Wise'), amount: '1000', note: 'Pneus' });
   for (const id of [car, trip]) {
     const history = balanceHistory(id, w.snap().ledger);
     assert.equal(history.at(-1)![1], w.snap().piggies.find((p) => p.id === id)!.balanceMinor);
@@ -147,15 +147,4 @@ test('the trend places a backdated movement on its date', () => {
   assert.equal(at('2026-11-26'), today + 10_000);
   const dates = w.snap().trend.map((p) => p.date);
   assert.deepEqual(dates, [...dates].sort());
-});
-
-test('a global adjustment made with a backdated addition is dated today', () => {
-  const w = world();
-  w.act(w.owner, 'piggy.allocate', {
-    piggyId: w.piggy('Carro novo'), amount: '17000', effectiveDate: '2026-11-01',
-    adjustGlobal: { shortfallMinor: 100_000, reason: 'Dinheiro que faltava registrar' },
-  });
-  const [added, global] = w.snap().ledger;
-  assert.equal(added!.effectiveDate, '2026-11-01');
-  assert.deepEqual([global!.kind, global!.effectiveDate], ['global.set', '2026-11-26']);
 });
