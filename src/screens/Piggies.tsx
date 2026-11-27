@@ -209,7 +209,7 @@ export function Piggies({ sharedOnly }: { sharedOnly: boolean }) {
               />
             </div>
           ) : view === 'grid' ? (
-            <div className="cards">{shown.map((p) => <PiggyCard key={p.id} piggy={p} />)}</div>
+            <div className="cards">{shown.map((p) => <PiggyCard key={p.id} piggy={p} heading="h2" />)}</div>
           ) : (
             <PiggyTable piggies={shown} />
           )}

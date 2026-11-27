@@ -120,16 +120,32 @@ export function Progress({ value, target, label }: { value: number; target: numb
   );
 }
 
-export function PiggyProgress({ piggy }: { piggy: Piggy }) {
-  const { money } = useFormat();
-  if (piggy.targetMinor === null) return <p className="muted small">Sem meta</p>;
+/** A goal's progress as a ring. Without a target there is nothing to fill, so its icon stands there. */
+export function GoalRing({ piggy }: { piggy: Piggy }) {
+  const { targetMinor, goal, icon, name } = piggy;
+  if (targetMinor === null) {
+    const Icon = PIGGY_GLYPHS[icon];
+    return <span className="goal-ring goal-ring--open" aria-hidden="true"><Icon /></span>;
+  }
+  const filled = Math.min(percentOf(goal.savedMinor, targetMinor), 100);
+  const text = percentText(goal.savedMinor, targetMinor);
   return (
-    <div className="piggy-progress">
-      <Progress value={piggy.goal.savedMinor} target={piggy.targetMinor} label={`${piggy.name} progress`} />
-      <p className="small">
-        <strong>{percentText(piggy.goal.savedMinor, piggy.targetMinor)}</strong>
-        <span className="muted">de {money(piggy.targetMinor, undefined, { whole: true })}</span>
-      </p>
+    <div
+      className={`goal-ring${goal.completed ? ' goal-ring--done' : ''}`}
+      role="progressbar"
+      aria-label={`Progresso de ${name}`}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={filled}
+      aria-valuetext={`${text} da meta`}
+    >
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle className="goal-ring__track" cx="50" cy="50" r="44" />
+        {/* pathLength makes the dash a percentage; at nothing, the round cap would still draw a dot */}
+        <circle className="goal-ring__fill" cx="50" cy="50" r="44" pathLength="100" transform="rotate(-90 50 50)"
+          strokeDasharray="100" strokeDashoffset={100 - filled} opacity={filled > 0 ? 1 : 0} />
+      </svg>
+      <strong aria-hidden="true">{text}</strong>
     </div>
   );
 }
@@ -138,7 +154,7 @@ export function CompletedBadge() {
   return <span className="badge badge--good"><CircleCheck aria-hidden="true" />Concluído</span>;
 }
 
-export const PACES = { 'on-track': 'Em dia', behind: 'Atrasado' } as const;
+export const PACES = { 'on-track': 'No ritmo', behind: 'Atrasado' } as const;
 
 /** How a goal is doing. Nothing for a goal that cannot be judged yet. */
 export function PaceBadge({ goal }: { goal: Goal }) {
@@ -152,7 +168,8 @@ export function PaceNote({ goal }: { goal: Goal }) {
   const { money } = useFormat();
   if (goal.overdue) return <span className="muted small">A data da meta passou</span>;
   if (goal.monthlyNeededMinor === null) return null;
-  return <span className="muted small">Precisa de {money(goal.monthlyNeededMinor)} por mês</span>;
+  // The short goal row gives the first words their own line, and the amount stays with its unit.
+  return <span className="muted small"><span className="pace-lead">Precisa de </span>{money(goal.monthlyNeededMinor)} por{'\u00a0'}mês</span>;
 }
 
 export function Segmented<T extends string>({ label, value, options, onChange }: {

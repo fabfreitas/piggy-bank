@@ -1,0 +1,21 @@
+{
+  "hook": {
+    "enabled": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "sfmono-regular",
+        "createdAt": "2026-11-27T09:28:11.494Z",
+        "reason": "Agent: monospace only for machine event codes in the admin audit log (src/screens/Admin.tsx); present on main before the redesign"
+      }
+    ]
+  }
+}

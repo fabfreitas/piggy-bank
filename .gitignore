@@ -15,3 +15,6 @@ contas-demonstracao.txt
 # Third-party design skill, reinstalled from skills-lock.json; its examples carry email addresses
 .claude/skills/
 .claude/settings.local.json
+
+# Impeccable agents, reinstalled with `npx impeccable install`
+.claude/agents/impeccable-*.md
