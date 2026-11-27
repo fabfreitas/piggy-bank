@@ -2,8 +2,9 @@ import {
   ArrowLeftRight, Bell, CalendarCheck, ChartColumn, ChevronRight, House, Landmark, LogOut, Menu, PiggyBank, Plus, Settings,
   ShieldCheck, Users, type LucideIcon,
 } from 'lucide-react';
-import type { CSSProperties, ReactNode } from 'react';
+import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useApp } from '../lib/app.tsx';
+import { useQuickActions } from './actions.tsx';
 import { Link, navigate, usePath } from '../lib/router.tsx';
 import { Avatar, Logo, PageHeader, Popover } from './ui.tsx';
 
@@ -35,8 +36,17 @@ function NavContent({ item: { to, label, icon: Icon }, current: here, menu }: { 
   );
 }
 
+const PHONE = '(max-width: 639px)';
+function onPhoneChange(changed: () => void) {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
+}
+
 function SpaceSelect() {
   const { session, snap, setSpace, open } = useApp();
+  // A phone has room for the name alone; the goals below say who sees them.
+  const phone = useSyncExternalStore(onPhoneChange, () => window.matchMedia(PHONE).matches);
   return (
     <label className="space-select">
       <span className="sr-only">Espaço financeiro</span>
@@ -53,7 +63,7 @@ function SpaceSelect() {
       >
         {snap.me.readOnly && <option value="">{snap.space.name} (somente leitura)</option>}
         {session.spaces.map((s) => (
-          <option key={s.id} value={s.id}>{s.name}{s.kind === 'household' ? ' · compartilhado' : ''}</option>
+          <option key={s.id} value={s.id}>{s.name}{s.kind === 'household' && !phone ? ' · compartilhado' : ''}</option>
         ))}
         <option value="new">Criar espaço familiar…</option>
       </select>
@@ -98,6 +108,8 @@ function Notifications() {
 export function Shell({ children }: { children: ReactNode }) {
   const { user, snap, open, signOut, session, setSpace } = useApp();
   const path = usePath();
+  // Someone who may only read is offered no way to start an action.
+  const canAct = useQuickActions().some((a) => a.blocked === null);
   const items = user.systemRole === 'admin' ? [...NAV, ADMIN] : NAV;
   const bottom: Item[] = [
     item('/'), { ...item('/piggy-banks'), label: 'Cofrinhos' }, { ...item('/sources'), label: 'Fontes' },
@@ -132,9 +144,12 @@ export function Shell({ children }: { children: ReactNode }) {
         <Link to="/" className="topbar__brand" aria-label="Visão geral do Piggy Bank"><Logo compact /></Link>
         <SpaceSelect />
         <div className="topbar__end">
-          <button type="button" className="btn btn--primary topbar__quick" onClick={() => open({ type: 'quick' })}>
-            <Plus aria-hidden="true" />Ação rápida
-          </button>
+          {/* The overview has these actions beside its title. */}
+          {canAct && path !== '/' && (
+            <button type="button" className="btn btn--primary topbar__quick" onClick={() => open({ type: 'quick' })}>
+              <Plus aria-hidden="true" />Ação rápida
+            </button>
+          )}
           <Notifications />
           <Popover className="profile" label={`Conta: ${user.name}`}
             button={<><Avatar name={user.name} /><span>{user.name}</span></>}>
@@ -162,9 +177,11 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <nav className="bottombar" aria-label="Navegação">
         {bottom.slice(0, 2).map(bottomLink)}
-        <button type="button" className="bottombar__add" aria-label="Ações rápidas" onClick={() => open({ type: 'quick' })}>
-          <Plus aria-hidden="true" />
-        </button>
+        {canAct && (
+          <button type="button" className="bottombar__add" aria-label="Ações rápidas" onClick={() => open({ type: 'quick' })}>
+            <Plus aria-hidden="true" />
+          </button>
+        )}
         {bottom.slice(2).map(bottomLink)}
       </nav>
     </div>

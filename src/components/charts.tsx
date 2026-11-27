@@ -1,76 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { percentOf } from '../../shared/money.ts';
 import type { TrendPoint } from '../../shared/types.ts';
 import { useFormat } from '../lib/app.tsx';
 import { Segmented } from './ui.tsx';
 
 const decimal = (value: number) => String(value).replace('.', ',');
-
-/** Allocated against available. A ring on wide screens, a single bar on phones. */
-export function Allocation({ allocated, global }: { allocated: number; global: number }) {
-  const { money } = useFormat();
-  const [active, setActive] = useState<'allocated' | 'available' | null>(null);
-  const over = allocated > global;
-  const available = global - allocated;
-  const share = over ? 100 : percentOf(allocated, global);
-  const rest = over ? 0 : Math.round((100 - share) * 10) / 10;
-
-  const R = 80;
-  const length = 2 * Math.PI * R;
-  const gap = share > 0 && share < 100 ? 3 : 0;
-  const first = (length * share) / 100;
-  const arc = (dash: number, offset: number) => ({
-    strokeDasharray: `${Math.max(dash - gap, 0)} ${length}`,
-    strokeDashoffset: -offset,
-  });
-  const summary = over
-    ? `Alocado ${money(allocated)}, ${money(-available)} acima do saldo global de ${money(global)}.`
-    : `Alocado ${money(allocated)}, ${decimal(share)}%. Disponível ${money(available)}, ${decimal(rest)}%.`;
-
-  const centre = active === 'available' ? [rest, 'disponível'] as const : [over ? percentOf(allocated, global) : share, 'alocado'] as const;
-
-  return (
-    <div className={`allocation${over ? ' allocation--over' : ''}`}>
-      <div className="allocation__ring" role="img" aria-label={summary}>
-        <svg viewBox="0 0 200 200">
-          <circle cx="100" cy="100" r={R} className="ring ring--track" />
-          <g transform="rotate(-90 100 100)">
-            {share > 0 && (
-              <circle cx="100" cy="100" r={R} className={`ring ring--allocated${active === 'available' ? ' ring--dim' : ''}`}
-                style={arc(first, 0)} onPointerEnter={() => setActive('allocated')} onPointerLeave={() => setActive(null)}>
-                <title>{`Alocado: ${money(allocated)}`}</title>
-              </circle>
-            )}
-            {rest > 0 && (
-              <circle cx="100" cy="100" r={R} className={`ring ring--available${active === 'allocated' ? ' ring--dim' : ''}`}
-                style={arc(length - first, first)} onPointerEnter={() => setActive('available')} onPointerLeave={() => setActive(null)}>
-                <title>{`Disponível: ${money(available)}`}</title>
-              </circle>
-            )}
-          </g>
-        </svg>
-        <div className="allocation__centre" aria-hidden="true">
-          <strong>{decimal(centre[0])}%</strong>
-          <span>{centre[1]}</span>
-        </div>
-      </div>
-      <div className="allocation__bar" aria-hidden="true">
-        <span className="allocation__fill" style={{ flexGrow: share }} />
-        {rest > 0 && <span className="allocation__rest" style={{ flexGrow: rest }} />}
-      </div>
-      <dl className="legend">
-        <div onPointerEnter={() => setActive('allocated')} onPointerLeave={() => setActive(null)}>
-          <dt><i className="key key--allocated" />Alocado</dt>
-          <dd>{money(allocated)}<span>{decimal(over ? percentOf(allocated, global) : share)}%</span></dd>
-        </div>
-        <div onPointerEnter={() => setActive('available')} onPointerLeave={() => setActive(null)}>
-          <dt><i className="key key--available" />{over ? 'Excedente' : 'Disponível'}</dt>
-          <dd>{money(Math.abs(available))}<span>{decimal(rest)}%</span></dd>
-        </div>
-      </dl>
-    </div>
-  );
-}
 
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);

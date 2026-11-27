@@ -1,0 +1,542 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-27T09:27:16+00:00",
+  "title": "Design System: Piggy Bank",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Action blue",
+        "canonical": "#2563eb",
+        "tonalRamp": [
+          "#0f2045",
+          "#16367c",
+          "#1e4db4",
+          "#2563eb",
+          "#5c8af0",
+          "#92b1f5",
+          "#c2d3f9",
+          "#e9effd"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary-hover",
+        "displayName": "Primary hover",
+        "canonical": "#1d4ed8",
+        "tonalRamp": [
+          "#0d1b40",
+          "#122c73",
+          "#183da6",
+          "#1d4ed8",
+          "#567ae2",
+          "#8ea6ec",
+          "#c0cdf4",
+          "#e8edfb"
+        ]
+      },
+      "primary-soft": {
+        "role": "primary-soft",
+        "displayName": "Primary soft",
+        "canonical": "#eaf1fe",
+        "tonalRamp": [
+          "#40444a",
+          "#797e86",
+          "#b2b7c2",
+          "#eaf1fe",
+          "#eff4fe",
+          "#f4f8fe",
+          "#f9fbff",
+          "#fdfeff"
+        ]
+      },
+      "on-primary": {
+        "role": "on-primary",
+        "displayName": "On primary",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#46474a",
+          "#848486",
+          "#c1c2c3",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "private": {
+        "role": "private",
+        "displayName": "Private violet",
+        "canonical": "#6d28d9",
+        "tonalRamp": [
+          "#211241",
+          "#3a1974",
+          "#5420a6",
+          "#6d28d9",
+          "#925ee2",
+          "#b694ec",
+          "#d6c3f4",
+          "#f0eafb"
+        ]
+      },
+      "private-soft": {
+        "role": "private-soft",
+        "displayName": "Private soft",
+        "canonical": "#f4f0ff",
+        "tonalRamp": [
+          "#43444a",
+          "#7e7d86",
+          "#b9b6c3",
+          "#f4f0ff",
+          "#f7f4ff",
+          "#faf8ff",
+          "#fcfbff",
+          "#fefeff"
+        ]
+      },
+      "ground": {
+        "role": "ground",
+        "displayName": "Cool ground",
+        "canonical": "#f3f4f6",
+        "tonalRamp": [
+          "#434448",
+          "#7e7f82",
+          "#b8babc",
+          "#f3f4f6",
+          "#f6f7f8",
+          "#f9fafa",
+          "#fcfcfc",
+          "#fefefe"
+        ]
+      },
+      "surface": {
+        "role": "surface",
+        "displayName": "Well",
+        "canonical": "#eceef2",
+        "tonalRamp": [
+          "#414347",
+          "#7a7c80",
+          "#b3b5b9",
+          "#eceef2",
+          "#f1f2f5",
+          "#f6f6f8",
+          "#fafafb",
+          "#fdfdfe"
+        ]
+      },
+      "card": {
+        "role": "card",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#46474a",
+          "#848486",
+          "#c1c2c3",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "ink": {
+        "role": "ink",
+        "displayName": "Ink",
+        "canonical": "#111827",
+        "tonalRamp": [
+          "#0a0e14",
+          "#0c111a",
+          "#0f1421",
+          "#111827",
+          "#4c525d",
+          "#888c93",
+          "#bcbec3",
+          "#e7e8e9"
+        ]
+      },
+      "muted": {
+        "role": "muted",
+        "displayName": "Slate",
+        "canonical": "#4b5565",
+        "tonalRamp": [
+          "#191d24",
+          "#2a303a",
+          "#3a424f",
+          "#4b5565",
+          "#78808c",
+          "#a5aab2",
+          "#cdcfd4",
+          "#edeef0"
+        ]
+      },
+      "line": {
+        "role": "line",
+        "displayName": "Hairline",
+        "canonical": "#e2e5eb",
+        "tonalRamp": [
+          "#3e4145",
+          "#75787c",
+          "#acaeb4",
+          "#e2e5eb",
+          "#e9ecf0",
+          "#f0f2f5",
+          "#f7f8f9",
+          "#fcfcfd"
+        ]
+      },
+      "line-strong": {
+        "role": "line-strong",
+        "displayName": "Button edge",
+        "canonical": "#c9ced8",
+        "tonalRamp": [
+          "#383b40",
+          "#686c73",
+          "#999da6",
+          "#c9ced8",
+          "#d6dae2",
+          "#e4e6ec",
+          "#f0f1f4",
+          "#fafafb"
+        ]
+      },
+      "line-control": {
+        "role": "line-control",
+        "displayName": "Field edge",
+        "canonical": "#868e9f",
+        "tonalRamp": [
+          "#282b32",
+          "#474c56",
+          "#666d7b",
+          "#868e9f",
+          "#a4aab7",
+          "#c2c6cf",
+          "#dddfe4",
+          "#f3f4f5"
+        ]
+      },
+      "critical": {
+        "role": "critical",
+        "displayName": "Critical",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#331010",
+          "#5e1613",
+          "#891d16",
+          "#b42318",
+          "#c75a52",
+          "#da918c",
+          "#eac1be",
+          "#f8e9e8"
+        ]
+      },
+      "critical-hover": {
+        "role": "critical-hover",
+        "displayName": "Critical hover",
+        "canonical": "#912018",
+        "tonalRamp": [
+          "#2a1010",
+          "#4c1513",
+          "#6f1a16",
+          "#912018",
+          "#ac5852",
+          "#c8908c",
+          "#e0c1be",
+          "#f4e9e8"
+        ]
+      },
+      "critical-soft": {
+        "role": "critical-soft",
+        "displayName": "Critical soft",
+        "canonical": "#fee9e7",
+        "tonalRamp": [
+          "#464244",
+          "#837a7a",
+          "#c0b1b1",
+          "#fee9e7",
+          "#feeeed",
+          "#fef4f3",
+          "#fff9f8",
+          "#fffdfd"
+        ]
+      },
+      "warning": {
+        "role": "warning",
+        "displayName": "Warning",
+        "canonical": "#854a0e",
+        "tonalRamp": [
+          "#271a0e",
+          "#462a0e",
+          "#663a0e",
+          "#854a0e",
+          "#a4774a",
+          "#c2a486",
+          "#ddccbc",
+          "#f3ede7"
+        ]
+      },
+      "warning-soft": {
+        "role": "warning-soft",
+        "displayName": "Warning soft",
+        "canonical": "#fdf0cd",
+        "tonalRamp": [
+          "#45443e",
+          "#827d6e",
+          "#c0b69d",
+          "#fdf0cd",
+          "#fef4da",
+          "#fef8e6",
+          "#fefbf1",
+          "#fffefa"
+        ]
+      },
+      "good": {
+        "role": "good",
+        "displayName": "Good",
+        "canonical": "#146c36",
+        "tonalRamp": [
+          "#0b2218",
+          "#0e3b22",
+          "#11542c",
+          "#146c36",
+          "#4f9168",
+          "#8ab69a",
+          "#bdd6c7",
+          "#e8f0eb"
+        ]
+      },
+      "good-soft": {
+        "role": "good-soft",
+        "displayName": "Good soft",
+        "canonical": "#def7e7",
+        "tonalRamp": [
+          "#3e4544",
+          "#73807a",
+          "#a8bcb1",
+          "#def7e7",
+          "#e6f9ed",
+          "#eefbf3",
+          "#f6fdf8",
+          "#fcfefd"
+        ]
+      },
+      "data-available": {
+        "role": "data-available",
+        "displayName": "Amber",
+        "canonical": "#c2680a",
+        "tonalRamp": [
+          "#36220d",
+          "#65390c",
+          "#94500b",
+          "#c2680a",
+          "#d18e47",
+          "#e0b484",
+          "#eed5ba",
+          "#f9f0e6"
+        ]
+      },
+      "data-global": {
+        "role": "data-global",
+        "displayName": "Ink series",
+        "canonical": "#111827",
+        "tonalRamp": [
+          "#0a0e14",
+          "#0c111a",
+          "#0f1421",
+          "#111827",
+          "#4c525d",
+          "#888c93",
+          "#bcbec3",
+          "#e7e8e9"
+        ]
+      },
+      "selection": {
+        "role": "selection",
+        "displayName": "Selection",
+        "canonical": "#c8dafd",
+        "tonalRamp": [
+          "#32373f",
+          "#646d7f",
+          "#96a4be",
+          "#c8dafd",
+          "#d6e3fe",
+          "#e3ecfe",
+          "#f0f5fe",
+          "#fafbff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Screen titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Balances."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field and balance labels."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, menu items and rows."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Badges, counters and table headings."
+      },
+      "amount": {
+        "displayName": "Amount",
+        "purpose": "A goal's amount."
+      },
+      "amount-compact": {
+        "displayName": "Compact amount",
+        "purpose": "A goal's amount in the short row."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 12px 32px -12px rgb(17 24 39 / .28)",
+        "purpose": "Menus and popovers."
+      },
+      {
+        "name": "card-hover",
+        "value": "0 10px 24px -18px rgb(17 24 39 / .35)",
+        "purpose": "A goal card under the pointer."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "State changes, screen changes and the goal ring."
+      },
+      {
+        "name": "ring-sweep",
+        "value": "700ms",
+        "purpose": "A goal ring moving to a new value."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xs",
+        "value": "359px"
+      },
+      {
+        "name": "sm",
+        "value": "639px"
+      },
+      {
+        "name": "md",
+        "value": "719px"
+      },
+      {
+        "name": "lg",
+        "value": "959px"
+      },
+      {
+        "name": "xl",
+        "value": "1279px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action of a screen.",
+      "html": "<button class=\"ds-btn ds-primary\">Adicionar dinheiro</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 24px; border-radius: 10px; font: 600 15px/1.2 system-ui, sans-serif; cursor: pointer; } .ds-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; } .ds-primary { border: 1px solid #2563eb; background: #2563eb; color: #fff; } .ds-primary:hover { background: #1d4ed8; }"
+    },
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Every other action.",
+      "html": "<button class=\"ds-btn ds-plain\">Transferir</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 24px; border-radius: 10px; font: 600 15px/1.2 system-ui, sans-serif; cursor: pointer; } .ds-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; } .ds-plain { border: 1px solid #c9ced8; background: #fff; color: #111827; } .ds-plain:hover { background: #eceef2; }"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text and amounts.",
+      "html": "<input class=\"ds-input\" value=\"200,00\">",
+      "css": ".ds-input { min-height: 44px; padding: 8px 12px; border: 1px solid #868e9f; border-radius: 10px; font: 400 16px system-ui, sans-serif; color: #111827; } .ds-input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }"
+    },
+    {
+      "name": "Pace badge",
+      "kind": "chip",
+      "refersTo": "badge-good",
+      "description": "How a goal is doing.",
+      "html": "<span class=\"ds-badge\">No ritmo</span>",
+      "css": ".ds-badge { display: inline-flex; padding: 2px 8px; border-radius: 999px; background: #def7e7; color: #146c36; font: 600 13px system-ui, sans-serif; }"
+    },
+    {
+      "name": "Current menu item",
+      "kind": "nav",
+      "refersTo": "nav-item-current",
+      "description": "Where the person is.",
+      "html": "<a class=\"ds-nav\" href=\"#\">Visão geral</a>",
+      "css": ".ds-nav { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #eaf1fe; color: #1d4ed8; font: 600 15px system-ui, sans-serif; text-decoration: none; }"
+    },
+    {
+      "name": "Goal card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "One goal and its progress.",
+      "html": "<article class=\"ds-goal\"><h3>Carro novo</h3><svg viewBox=\"0 0 100 100\" width=\"120\" height=\"120\" aria-hidden=\"true\"><circle class=\"ds-track\" cx=\"50\" cy=\"50\" r=\"44\"/><circle class=\"ds-fill\" cx=\"50\" cy=\"50\" r=\"44\" pathLength=\"100\" stroke-dasharray=\"54.5 100\" transform=\"rotate(-90 50 50)\"/><text x=\"50\" y=\"56\" text-anchor=\"middle\">54,5%</text></svg><strong>€ 12.000,00</strong><span>de € 22.000</span></article>",
+      "css": ".ds-goal { display: grid; justify-items: center; gap: 8px; width: 232px; padding: 24px; border: 1px solid #e2e5eb; border-radius: 16px; background: #fff; color: #111827; font-family: system-ui, sans-serif; } .ds-goal:hover { border-color: #c9ced8; box-shadow: 0 10px 24px -18px rgb(17 24 39 / .35); } .ds-goal h3 { margin: 0; font-size: 16px; } .ds-goal circle { fill: none; stroke-width: 10; } .ds-track { stroke: #eceef2; } .ds-fill { stroke: #2563eb; stroke-linecap: round; } .ds-goal text { font: 700 20px system-ui, sans-serif; fill: #111827; } .ds-goal strong { font-size: 24px; } .ds-goal span { color: #4b5565; font-size: 14px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The familiar finance app, done carefully",
+    "overview": "The category standard, played straight: white cards on a cool light grey, one blue for actions and\nprogress, and conventions people already know. Revolut sets the level of finish. Its brand, colours and\nassets are not used. Light theme only.\n\nGoals lead. Balances are compact and supporting. Colour appears where it means something.",
+    "keyCharacteristics": [
+      "Flat white cards with a thin border, on a grey ground",
+      "One action colour; violet only for what is private",
+      "Amounts in tabular figures, large and bold",
+      "Side menu on computers, bottom bar on phones, the same job on both"
+    ],
+    "rules": [
+      {
+        "name": "The Private Violet Rule",
+        "body": "Violet marks privacy and nothing else, and never alone: it comes with the words \"Só você\" or a dashed edge.",
+        "section": "colors"
+      },
+      {
+        "name": "The Action Tint Rule",
+        "body": "Inside a list of goals, only what asks for action is tinted.",
+        "section": "colors"
+      },
+      {
+        "name": "The Steady Figures Rule",
+        "body": "Any amount that is compared or updated uses tabular numerals.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep blue for actions and progress, and violet for what is private.",
+      "Do say in words what others can see wherever private and shared goals meet.",
+      "Do pair every state colour with an icon or text.",
+      "Do keep touch targets at 44px on phones."
+    ],
+    "donts": [
+      "Don't add celebration, mascots or decoration around the numbers.",
+      "Don't crowd a screen: the user rejected too much information.",
+      "Don't copy Revolut's brand, colours or assets.",
+      "Don't use a coloured bar down one side of a card."
+    ]
+  }
+}

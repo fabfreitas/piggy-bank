@@ -1,51 +1,82 @@
 import {
-  Archive, ArchiveRestore, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CircleCheck, Landmark, PenLine,
+  Archive, ArchiveRestore, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleCheck, Landmark, PenLine,
   Plus, RotateCcw, ShoppingBag, Users, Wallet,
 } from 'lucide-react';
+import { monthName } from '../../shared/date.ts';
+import { atLeast } from '../../shared/permissions.ts';
 import type { LedgerEntry, Piggy } from '../../shared/types.ts';
 import { useApp, useFormat } from '../lib/app.tsx';
 import { Link } from '../lib/router.tsx';
 import {
-  AvatarStack, CompletedBadge, Glyph, OwnershipBadge, PaceBadge, PaceNote, PIGGY_GLYPHS, PiggyProgress,
+  AvatarStack, CompletedBadge, Glyph, GoalRing, OwnershipBadge, PaceBadge, PaceNote, PIGGY_GLYPHS,
 } from './ui.tsx';
-import { atLeast } from '../../shared/permissions.ts';
 
-export function PiggyCard({ piggy }: { piggy: Piggy }) {
-  const { open } = useApp();
+/**
+ * One goal: its ring, what it holds, where it stands, who sees it and, when this
+ * month's amount is missing, the way to add it. A list that is already grouped
+ * by ownership leaves the ownership badge out. The caller says which heading
+ * level the name takes under its own headings.
+ */
+export function PiggyCard({ piggy, grouped = false, heading: Heading = 'h3' }: {
+  piggy: Piggy; grouped?: boolean; heading?: 'h2' | 'h3' | 'h4';
+}) {
+  const { snap, open } = useApp();
   const { money, date } = useFormat();
-  const canAdd = piggy.status === 'active' && atLeast(piggy.myAccess, 'contribute');
+  const active = piggy.status === 'active';
+  const canAdd = active && atLeast(piggy.myAccess, 'contribute');
+  const due = active ? piggy.plan.dueMinor : 0;
+  const shared = piggy.ownership === 'shared';
+  // In a space of one's own everything is private, so nothing needs setting apart.
+  const apart = !shared && snap.space.kind === 'household';
+  const add = () => open({ type: 'allocate', piggyId: piggy.id });
+  const Icon = PIGGY_GLYPHS[piggy.icon];
   return (
-    <article className={`piggy-card${piggy.status === 'archived' ? ' piggy-card--archived' : ''}`}>
-      <div className="piggy-card__top">
-        <Glyph icon={PIGGY_GLYPHS[piggy.icon]} />
-        <div>
-          <h3><Link to={`/piggy-banks/${piggy.id}`}>{piggy.name}</Link></h3>
-          <div className="piggy-card__badges">
-            <OwnershipBadge ownership={piggy.ownership} />
+    <article className={`goal${apart ? ' goal--private' : ''}${active ? '' : ' goal--archived'}`}>
+      <Heading className="goal__name">
+        {/* without a target the icon stands in the ring's place, so it is not repeated here */}
+        {piggy.targetMinor !== null && <Icon aria-hidden="true" />}
+        <Link to={`/piggy-banks/${piggy.id}`}>{piggy.name}</Link>
+      </Heading>
+      <GoalRing piggy={piggy} />
+      <div className="goal__figures">
+        <p className="goal__amount">{money(piggy.balanceMinor)}</p>
+        <p className="goal__target">
+          {piggy.targetMinor === null ? 'Sem meta' : `de ${money(piggy.targetMinor, undefined, { whole: true })}`}
+        </p>
+        <div className="goal__when">
+          <p className="goal__date">{piggy.targetDate ? `Até ${date(piggy.targetDate)}` : 'Sem data da meta'}</p>
+          <div className="goal__status">
+            {!grouped && <OwnershipBadge ownership={piggy.ownership} />}
             {piggy.goal.completed && <CompletedBadge />}
-            {piggy.status === 'archived' && <span className="badge">Arquivado</span>}
+            {!active && <span className="badge">Arquivado</span>}
+            <PaceBadge goal={piggy.goal} />
+            {piggy.goal.pace === 'new' && <span className="badge">Meta nova</span>}
           </div>
         </div>
+        {piggy.goal.spentMinor > 0 && <p className="goal__date">{money(piggy.goal.spentMinor)} gasto nesta meta</p>}
       </div>
-      <p className="piggy-card__amount">{money(piggy.balanceMinor)}</p>
-      {piggy.goal.spentMinor > 0 && <p className="muted piggy-card__spent">{money(piggy.goal.spentMinor)} gasto nesta meta</p>}
-      <PiggyProgress piggy={piggy} />
-      {piggy.goal.pace && (
-        <div className="piggy-card__pace">
-          <PaceBadge goal={piggy.goal} />
-          <PaceNote goal={piggy.goal} />
-        </div>
-      )}
-      <div className="piggy-card__foot">
-        <span className="muted small">
-          {piggy.targetDate ? <><CalendarDays aria-hidden="true" />Até {date(piggy.targetDate)}</> : 'Sem data da meta'}
-        </span>
-        {piggy.ownership === 'shared' && <AvatarStack names={piggy.members.map((m) => m.name)} />}
-        {canAdd && (
-          <button type="button" className="icon-btn icon-btn--line" aria-label={`Adicionar dinheiro a ${piggy.name}`}
-            onClick={() => open({ type: 'allocate', piggyId: piggy.id })}>
-            <Plus aria-hidden="true" />
-          </button>
+      <div className="goal__foot">
+        {/* one figure at a time: what this month lacks takes the place of the monthly pace */}
+        {(due === 0 || piggy.goal.overdue) && <PaceNote goal={piggy.goal} />}
+        {due > 0 && (
+          <div className={`goal__due${canAdd ? '' : ' goal__due--plain'}`}>
+            <p>Faltam <strong>{money(due)}</strong> em {monthName(snap.me.today)}</p>
+            {canAdd && (
+              <button type="button" className="btn btn--sm" aria-label={`Adicionar dinheiro a ${piggy.name}`} onClick={add}>
+                <Plus aria-hidden="true" /><span>Adicionar</span>
+              </button>
+            )}
+          </div>
+        )}
+        {(shared || (canAdd && due === 0)) && (
+          <div className="goal__people">
+            {shared && <AvatarStack names={piggy.members.map((m) => m.name)} />}
+            {canAdd && due === 0 && (
+              <button type="button" className="icon-btn icon-btn--line goal__add" aria-label={`Adicionar dinheiro a ${piggy.name}`} onClick={add}>
+                <Plus aria-hidden="true" />
+              </button>
+            )}
+          </div>
         )}
       </div>
     </article>

@@ -79,7 +79,7 @@ export function PiggyDetail({ id }: { id: string }) {
         <section className="panel span-5 hero-card" aria-label="Valor atual">
           <div className="hero-card__top">
             <Glyph icon={PIGGY_GLYPHS[piggy.icon]} size="lg" />
-            <div className="piggy-card__pace">
+            <div className="pace-row">
               {goal.completed && <CompletedBadge />}
               <PaceBadge goal={goal} />
               <OwnershipBadge ownership={piggy.ownership} />
