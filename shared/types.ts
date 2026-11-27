@@ -21,6 +21,7 @@ export const CATEGORIES = {
   education: 'Educação',
   retirement: 'Aposentadoria',
   seasonal: 'Datas especiais',
+  taxes: 'Impostos',
   general: 'Reserva geral',
   other: 'Outra',
 } as const;
@@ -28,13 +29,14 @@ export type Category = keyof typeof CATEGORIES;
 
 export const PIGGY_ICONS = [
   'piggy-bank', 'shield', 'car', 'plane', 'house', 'graduation-cap', 'armchair',
-  'gift', 'hammer', 'heart-pulse', 'bike', 'laptop', 'paw-print', 'baby', 'umbrella', 'wallet',
+  'gift', 'hammer', 'heart-pulse', 'bike', 'laptop', 'paw-print', 'baby', 'umbrella', 'wallet', 'receipt-euro',
 ] as const;
 export type PiggyIcon = (typeof PIGGY_ICONS)[number];
 export const ICON_LABELS: Record<PiggyIcon, string> = {
   'piggy-bank': 'Cofrinho', shield: 'Escudo', car: 'Carro', plane: 'Avião', house: 'Casa', 'graduation-cap': 'Formatura',
   armchair: 'Poltrona', gift: 'Presente', hammer: 'Martelo', 'heart-pulse': 'Saúde', bike: 'Bicicleta', laptop: 'Computador',
   'paw-print': 'Animal de estimação', baby: 'Bebê', umbrella: 'Guarda-chuva', wallet: 'Carteira',
+  'receipt-euro': 'Recibo de impostos',
 };
 
 export const PRIORITIES = { high: 'Alta', medium: 'Média', low: 'Baixa' } as const;

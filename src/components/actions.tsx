@@ -2,6 +2,7 @@
 import { ArrowLeftRight, Landmark, PiggyBank, Plus, Wallet } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { nextCycle } from '../../shared/duplicate.ts';
+import { withdrawableOn } from '../../shared/history.ts';
 import { CURRENCIES, parseAmount, toInputString, type Currency } from '../../shared/money.ts';
 import { ACCESS_LEVELS, atLeast } from '../../shared/permissions.ts';
 import {
@@ -199,23 +200,30 @@ function adjustment(values: Record<string, any>, amount: number | null, availabl
 
 function MoveDialog({ close, mode, piggyId }: Close & { mode: 'allocate' | 'withdraw'; piggyId?: string | undefined }) {
   const { snap, command } = useApp();
-  const { money } = useFormat();
+  const { money, date } = useFormat();
   const { currency } = snap.space;
   const choices = snap.piggies.filter((p) => p.status === 'active' && atLeast(p.myAccess, 'contribute'));
-  const form = useForm({ piggyId: piggyId ?? choices[0]?.id ?? '', amount: '', note: '', adjust: false, reason: '' });
+  const form = useForm({
+    piggyId: piggyId ?? choices[0]?.id ?? '', amount: '', effectiveDate: snap.me.today, note: '', adjust: false, reason: '',
+  });
   const piggy = choices.find((p) => p.id === form.values.piggyId);
   const amount = form.values.amount ? amountOrNull(form.values.amount, currency) : null;
   const adding = mode === 'allocate';
   const { availableMinor } = snap.summary;
   const delta = adding ? (amount ?? 0) : -(amount ?? 0);
-  const blocked = adding && amount !== null && amount > availableMinor && !form.values.adjust;
+  const day = form.values.effectiveDate as string;
+  // A withdrawal cannot take, on its date, money that was not there yet. The server enforces the same rule.
+  const limit = !adding && piggy && day ? withdrawableOn(piggy.id, snap.ledger, day) : null;
+  const tooEarly = limit !== null && amount !== null && amount <= piggy!.balanceMinor && amount > limit;
+  const blocked = tooEarly || (adding && amount !== null && amount > availableMinor && !form.values.adjust);
 
   return (
     <Dialog title={adding ? 'Adicionar dinheiro' : 'Retirar dinheiro'} onClose={close}>
-      <Form form={form} submit={adding ? 'Adicionar' : 'Retirar'} onCancel={close} disabled={blocked || !piggy}
+      <Form form={form} submit={adding ? 'Adicionar' : 'Retirar'} onCancel={close}
+        disabled={blocked || !piggy || !day}
         onSubmit={form.submit(async (v) => {
           await command(`piggy.${mode}`, {
-            piggyId: v.piggyId, amount: v.amount, note: v.note,
+            piggyId: v.piggyId, amount: v.amount, effectiveDate: v.effectiveDate, note: v.note,
             ...(adding ? { adjustGlobal: adjustment(v, amount, availableMinor) } : {}),
           }, adding ? `Adicionado a ${piggy!.name}` : `Retirado de ${piggy!.name}`, form.opId);
           close();
@@ -224,6 +232,15 @@ function MoveDialog({ close, mode, piggyId }: Close & { mode: 'allocate' | 'with
           {choices.map((p) => <option key={p.id} value={p.id}>{p.name} ({money(p.balanceMinor)})</option>)}
         </Select>
         <AmountInput name="amount" label="Valor" currency={currency} data-autofocus />
+        {/* A date typed halfway reads as empty, which the server would take for today. */}
+        <Input name="effectiveDate" label="Data do movimento" type="date" max={snap.me.today}
+          hint={day ? undefined : 'Preencha a data completa para continuar.'} />
+        {tooEarly && (
+          <Alert tone="warning">
+            <strong>Com a data de {date(day)}, dá para retirar no máximo {money(limit)}.</strong>{' '}
+            Reduza o valor ou escolha uma data em que o dinheiro já estava no cofrinho.
+          </Alert>
+        )}
         {piggy && (
           <Figures rows={[
             [`${piggy.name}, depois`, money(piggy.balanceMinor + delta), piggy.balanceMinor + delta < 0],

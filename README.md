@@ -92,7 +92,7 @@ local environment files are ignored by `.gitignore`; tests make up their own cre
 
 | Path | Holds |
 | --- | --- |
-| `shared/` | Money, goal, plan and permission rules, used by server and browser |
+| `shared/` | Money, goal, plan, balance history and permission rules, used by server and browser |
 | `server/ledger.ts` | Balance calculations and the one way of writing to the ledger |
 | `server/commands.ts` | Every change a user can make, with its checks |
 | `server/access.ts`, `server/snapshot.ts` | Who may see and do what |
@@ -113,6 +113,14 @@ local environment files are ignored by `.gitignore`; tests make up their own cre
 - Financial sources never change the global balance. Other currencies are totalled apart; there is no
   exchange-rate conversion.
 - Archiving a piggy bank first returns its money to the available balance, as a ledger entry.
+- Adding and removing money take the date it happened, today unless another is chosen. It cannot be in the
+  future; there is no limit on how far back it goes, even before the piggy bank was created here. The
+  available balance is checked as it stands today, not as it was on that date, so the history may show more
+  allocated than the global balance of the time. A raise of the global balance confirmed along the way is
+  dated today.
+- A removal is refused if, on its date or any later one, it would leave the piggy bank below zero.
+- Balance charts, reports and the last seven days count money on its date. The list of transactions stays
+  in the order of recording, and the resulting balance in its CSV is the one at the moment of recording.
 - **Spend** records money that has been paid out: the piggy bank and the global balance fall by the same
   amount in one step, so the available balance does not move. It needs a reason, access to the piggy bank
   and permission to update the global balance. It does not change any source.
@@ -127,6 +135,7 @@ local environment files are ignored by `.gitignore`; tests make up their own cre
 - Pace needs a target and a date. The monthly amount needed is what is missing divided by the calendar
   months left. "On track" means the average monthly change over the last 90 days (or the piggy bank's
   age, if shorter) is at least that. Past the date it is "Behind". Piggy banks under 30 days old are not judged.
+  The age counts from the creation, or from the first money movement if that is dated earlier.
 
 ## Monthly plan
 

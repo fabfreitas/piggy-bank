@@ -16,7 +16,7 @@ import * as input from './input.ts';
 import type { Payload } from './input.ts';
 import {
   allocatedTotal, append, availableTotal, lastMovementDate, latestGlobal, latestSourceBalance, localDate, markedComplete,
-  piggyBalance,
+  piggyBalance, piggyWithdrawableOn,
 } from './ledger.ts';
 
 export interface Context {
@@ -39,11 +39,18 @@ function requireActive(piggy: Row): void {
   if (piggy.status !== 'active') throw conflict(`${piggy.name} está arquivado. Reative-o primeiro.`);
 }
 
+/** The day something happened: today when left out, and never in the future. */
+function pastDate(ctx: Context, value: unknown): string {
+  const today = localDate(ctx.now);
+  if (value === undefined || value === null || value === '') return today;
+  const date = input.isoDate(value, 'effectiveDate', 'a data');
+  if (date > today) throw invalid('A data não pode estar no futuro.', 'effectiveDate');
+  return date;
+}
+
 /** A date "as of" which a balance is recorded: not in the future, not before the previous record. */
 function balanceDate(ctx: Context, value: unknown, previous: string | undefined): string {
-  const today = localDate(ctx.now);
-  const date = value ? input.isoDate(value, 'effectiveDate', 'a data') : today;
-  if (date > today) throw invalid('A data não pode estar no futuro.', 'effectiveDate');
+  const date = pastDate(ctx, value);
   if (previous && date < previous) {
     throw invalid(`A data não pode ser anterior à última atualização, ${brDate(previous)}.`, 'effectiveDate');
   }
@@ -63,7 +70,10 @@ function writeGlobal(ctx: Context, space: SpaceContext, next: number, note: stri
  * available balance is refused, unless a person allowed to update the global
  * balance confirms the exact shortfall and gives a reason.
  */
-function allocate(ctx: Context, space: SpaceContext, piggy: Row, amountMinor: number, note: string, adjust: unknown) {
+function allocate(
+  ctx: Context, space: SpaceContext, piggy: Row, amountMinor: number, note: string, adjust: unknown,
+  date = localDate(ctx.now),
+) {
   const available = availableTotal(ctx.db, space.id);
   if (amountMinor > available) {
     const shortfall = assertMinor(amountMinor - available);
@@ -88,6 +98,7 @@ function allocate(ctx: Context, space: SpaceContext, piggy: Row, amountMinor: nu
   const balance = assertMinor(piggyBalance(ctx.db, piggy.id) + amountMinor);
   append(ctx.db, {
     ...entry(ctx, space), kind: 'piggy.allocate', piggyId: piggy.id, amountMinor, balanceMinor: balance, note,
+    effectiveDate: date,
   });
 }
 
@@ -305,7 +316,8 @@ const handlers: Record<string, Handler> = {
     const { piggy, space } = openPiggy(ctx.db, ctx.actor.id, p.piggyId, 'contribute');
     requireActive(piggy);
     const value = input.amount(p, 'amount', 'o valor', space.currency, { positive: true });
-    allocate(ctx, space, piggy, value, input.optionalText(p, 'note', 'a observação', 300), p.adjustGlobal);
+    const date = pastDate(ctx, p.effectiveDate);
+    allocate(ctx, space, piggy, value, input.optionalText(p, 'note', 'a observação', 300), p.adjustGlobal, date);
   },
 
   'piggy.withdraw'(ctx, p) {
@@ -314,9 +326,16 @@ const handlers: Record<string, Handler> = {
     const value = input.amount(p, 'amount', 'o valor', space.currency, { positive: true });
     const balance = piggyBalance(ctx.db, piggy.id);
     if (value > balance) throw invalid(`${piggy.name} tem ${money(balance, space.currency)}.`, 'amount');
+    const date = pastDate(ctx, p.effectiveDate);
+    const limit = piggyWithdrawableOn(ctx.db, piggy.id, date);
+    if (value > limit) {
+      throw invalid(
+        `Com a data de ${brDate(date)}, dá para retirar no máximo ${money(limit, space.currency)} de ${piggy.name}.`,
+        'effectiveDate');
+    }
     append(ctx.db, {
       ...entry(ctx, space), kind: 'piggy.withdraw', piggyId: piggy.id, amountMinor: value,
-      balanceMinor: balance - value, note: input.optionalText(p, 'note', 'a observação', 300),
+      balanceMinor: balance - value, note: input.optionalText(p, 'note', 'a observação', 300), effectiveDate: date,
     });
   },
 

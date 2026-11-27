@@ -62,6 +62,7 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
   // Derive every balance in one pass over the ledger.
   const piggyBalances = new Map<string, number>();
   const lastActivity = new Map<string, string>();
+  const firstMovement = new Map<string, string>();
   const history = new Map<string, { date: string; balanceMinor: number }[]>();
   const spent = new Map<string, number>();
   const recent = new Map<string, number>();
@@ -74,6 +75,7 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
     /** Money in or out. What is spent on the goal still counts as saved. */
     const move = (id: string, delta: number, saved = delta) => {
       bump(piggyBalances, id, delta);
+      if (!firstMovement.has(id) || r.effective_date < firstMovement.get(id)!) firstMovement.set(id, r.effective_date);
       if (r.effective_date >= recentFrom) bump(recent, id, saved);
       // The monthly plan counts money added and taken back, not money paid out.
       if (r.effective_date.startsWith(month) && ['piggy.allocate', 'piggy.withdraw', 'piggy.transfer'].includes(r.kind)) {
@@ -108,6 +110,8 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
     const mine = accessTo(db, space, p);
     if (!mine) continue;
     piggyNames.set(p.id, p.name);
+    const createdOn = localDate(new Date(p.created_at));
+    const movedOn = firstMovement.get(p.id) ?? createdOn;
     const goal = goalStatus({
       targetMinor: p.target_minor,
       targetDate: p.target_date,
@@ -116,7 +120,7 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
       spentMinor: spent.get(p.id) ?? 0,
       recentMinor: recent.get(p.id) ?? 0,
       markedComplete: marked.has(p.id),
-      createdOn: localDate(new Date(p.created_at)),
+      startedOn: movedOn < createdOn ? movedOn : createdOn,
       today,
     });
     piggies.push({
