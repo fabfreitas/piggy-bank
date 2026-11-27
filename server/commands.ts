@@ -3,7 +3,9 @@
 import { randomUUID } from 'node:crypto';
 import { brDate } from '../shared/date.ts';
 import { assertMinor, formatMoney, sum, type Currency } from '../shared/money.ts';
-import { ACCESS_LEVELS, ALL_PERMISSIONS, MEMBER_ROLES, PERMISSIONS, ROLE_DEFAULTS, effectivePermissions } from '../shared/permissions.ts';
+import {
+  ACCESS_LEVELS, ALL_PERMISSIONS, MEMBER_ROLES, MONEY_MOVES, PERMISSIONS, ROLE_DEFAULTS, effectivePermissions, whyNotPersonal,
+} from '../shared/permissions.ts';
 import {
   CATEGORIES, ICON_LABELS, LOCALES, PIGGY_ICONS, PRIORITIES, SOURCE_ALREADY_UPDATED, SOURCE_TYPES,
   type AccessLevel, type MemberRole, type User,
@@ -111,6 +113,33 @@ function piggyFields(ctx: Context, p: Payload, currency: Currency, previousDate:
     targetDate,
     monthlyPlan,
   };
+}
+
+/** A shared piggy bank goes back to being its creator's alone only when nobody else loses a record of theirs. */
+function requirePersonalAgain(ctx: Context, space: SpaceContext, piggy: Row, p: Payload): void {
+  const movedByOthers = get(ctx.db,
+    `SELECT 1 FROM ledger WHERE (piggy_id = ? OR counter_piggy_id = ?) AND actor_id <> ?
+     AND kind IN (${MONEY_MOVES.map(() => '?').join(', ')}) LIMIT 1`,
+    piggy.id, piggy.id, piggy.owner_id, ...MONEY_MOVES) !== undefined;
+  const reason = whyNotPersonal({
+    isCreator: piggy.owner_id === ctx.actor.id,
+    mayCreatePersonal: space.permissions.includes('createPersonal'),
+    movedByOthers,
+  });
+  if (reason) throw invalid(reason, 'ownership');
+  if (!input.flag(p, 'acknowledgePrivate')) {
+    throw invalid('Confirme que os outros membros deixam de ver este cofrinho.', 'acknowledgePrivate');
+  }
+}
+
+/** A personal piggy bank has no member list. Returns who lost access, for the history. */
+function clearAccess(db: DB, piggy: Row): string[] {
+  const removed = all(db,
+    `SELECT u.name FROM piggy_access a JOIN users u ON u.id = a.user_id
+     WHERE a.piggy_id = ? AND a.user_id <> ? ORDER BY u.name`,
+    piggy.id, piggy.owner_id);
+  run(db, 'DELETE FROM piggy_access WHERE piggy_id = ?', piggy.id);
+  return removed.map((r) => `${r.name}: acesso removido`);
 }
 
 /** Replaces the member list of a shared piggy bank. Its creator always keeps full access. */
@@ -253,11 +282,11 @@ const handlers: Record<string, Handler> = {
     const f = piggyFields(ctx, p, space.currency, piggy.target_date, piggy.monthly_plan_minor);
     let ownership: string = piggy.ownership;
     if (p.ownership && p.ownership !== ownership) {
-      if (p.ownership !== 'shared' || space.kind === 'personal') {
-        throw invalid('Só um cofrinho pessoal de um espaço familiar pode virar compartilhado.', 'ownership');
-      }
-      need(space, 'createShared');
-      ownership = 'shared';
+      const next = input.choice<'personal' | 'shared'>(p, 'ownership', 'um tipo', ['personal', 'shared']);
+      if (space.kind === 'personal') throw invalid('Cofrinhos compartilhados ficam em um espaço familiar.', 'ownership');
+      if (next === 'shared') need(space, 'createShared');
+      else requirePersonalAgain(ctx, space, piggy, p);
+      ownership = next;
     }
     const amountText = (v: number | null) => (v === null ? 'nada' : money(v, space.currency));
     const dateText = (v: string | null) => (v === null ? 'nenhuma' : brDate(v));
@@ -284,6 +313,7 @@ const handlers: Record<string, Handler> = {
     if (ownership === 'shared' && piggy.ownership === 'personal') {
       changes.push(...setAccess(ctx.db, { ...piggy, ownership }, []));
     }
+    if (ownership === 'personal' && piggy.ownership === 'shared') changes.push(...clearAccess(ctx.db, piggy));
     append(ctx.db, { ...entry(ctx, space), kind: 'piggy.updated', piggyId: piggy.id, changes });
   },
 

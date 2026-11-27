@@ -205,6 +205,11 @@ of the day or an expiry show up within about 20 seconds.
   without the piggy bank's name or the reason.
 - Space roles: owner, member, viewer, with per-member permissions. Shared piggy banks have their own
   member list (view, add and remove money, manage).
+- A personal piggy bank can be shared by its owner. Only its creator can make it personal again, with
+  permission for personal piggy banks and after confirming, and only while nobody else has moved money in or
+  out of it. The others then lose the piggy bank and its history, and see its money in the private total;
+  transfers with their piggy banks stay, naming the other side as a private one. What they saw before stays
+  known to them. Sharing it again starts with a new member list.
 - Administrators manage accounts, permissions, shared piggy bank access and system settings. They see no
   amounts and cannot give themselves access. A space owner can open read access for 1, 7 or 30 days;
   each visit is logged (see **Live updates** for what counts as one).
