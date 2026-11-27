@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { nextCycle } from '../../shared/duplicate.ts';
 import { withdrawableOn } from '../../shared/history.ts';
 import { CURRENCIES, parseAmount, toInputString, type Currency } from '../../shared/money.ts';
-import { ACCESS_LEVELS, atLeast } from '../../shared/permissions.ts';
+import { ACCESS_LEVELS, atLeast, MONEY_MOVES, whyNotPersonal } from '../../shared/permissions.ts';
 import {
   CATEGORIES, ICON_LABELS, PIGGY_ICONS, PRIORITIES, SOURCE_TYPES, type AccessLevel, type Member, type Piggy,
 } from '../../shared/types.ts';
@@ -449,9 +449,17 @@ function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
     access: copyOf?.ownership === 'shared'
       ? Object.fromEntries(copyOf.members.map((m) => [m.userId, m.level]))
       : {},
-    adjust: false, reason: '',
+    adjust: false, reason: '', acknowledgePrivate: false,
   }, { follow: piggy !== undefined });
   const initial = form.values.initialAmount ? amountOrNull(form.values.initialAmount, currency) : null;
+  // A shared piggy bank can go back to personal while only its creator has moved money in it.
+  const keptShared = piggy?.ownership === 'shared' ? whyNotPersonal({
+    isCreator: piggy.ownerId === snap.me.userId,
+    mayCreatePersonal: can('createPersonal'),
+    movedByOthers: snap.ledger.some((e) => MONEY_MOVES.includes(e.kind) && e.actorId !== piggy.ownerId
+      && (e.piggyId === piggy.id || e.counterPiggyId === piggy.id)),
+  }) : null;
+  const becomingPersonal = piggy?.ownership === 'shared' && form.values.ownership === 'personal';
   const ownershipOptions = [
     (can('createPersonal') || piggy?.ownership === 'personal') && ['personal', 'Pessoal: só você'],
     (sharedAllowed || piggy?.ownership === 'shared') && ['shared', 'Compartilhado: membros que você escolher'],
@@ -465,7 +473,8 @@ function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
         </p>
       )}
       <Form form={form} submit={piggy ? 'Salvar alterações' : 'Criar cofrinho'} onCancel={close}
-        disabled={!piggy && initial !== null && initial > snap.summary.availableMinor && !form.values.adjust}
+        disabled={(becomingPersonal && !form.values.acknowledgePrivate)
+          || (!piggy && initial !== null && initial > snap.summary.availableMinor && !form.values.adjust)}
         onSubmit={form.submit(async (v) => {
           if (piggy) {
             await command('piggy.update', { piggyId: piggy.id, ...v }, 'Alterações salvas', form.opId);
@@ -505,11 +514,21 @@ function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
         <AmountInput name="monthlyPlan" label="Contribuição mensal (opcional)" currency={currency}
           hint="Entra no plano do mês, com lembrete. Nada é movido automaticamente." />
         {kind === 'household' && (
-          <Select name="ownership" label="Tipo" disabled={piggy?.ownership === 'shared'}
-            hint={piggy?.ownership === 'personal' && form.values.ownership === 'shared'
-              ? 'Os proprietários do espaço verão este cofrinho e o histórico. Ele não poderá voltar a ser pessoal.' : undefined}>
+          <Select name="ownership" label="Tipo" disabled={keptShared !== null}
+            hint={keptShared ?? (piggy?.ownership === 'personal' && form.values.ownership === 'shared'
+              ? 'Os proprietários do espaço verão este cofrinho e o histórico. Ele só poderá voltar a ser pessoal se ninguém além de você movimentar dinheiro nele.'
+              : undefined)}>
             {ownershipOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </Select>
+        )}
+        {becomingPersonal && (
+          <>
+            <Alert tone="warning">
+              Os outros membros perdem o acesso a este cofrinho e ao histórico dele. O valor passa a aparecer para eles
+              apenas no total privado. O que já viram continua conhecido.
+            </Alert>
+            <Check name="acknowledgePrivate">Tornar este cofrinho visível só para mim</Check>
+          </>
         )}
         {!piggy && form.values.ownership === 'shared' && (
           <AccessFields form={form} members={snap.members} ownerId={snap.me.userId} />
