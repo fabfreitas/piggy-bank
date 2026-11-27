@@ -225,6 +225,8 @@ legend { padding: 0; margin-bottom: var(--s-2); }
   width: min(560px, 100% - 32px); max-height: min(90dvh, 900px); padding: 0; overflow: auto;
   border: 1px solid var(--card-edge); border-radius: 28px; background: var(--card); color: var(--ink);
   backdrop-filter: var(--frost); box-shadow: var(--shadow-float);
+  /* the actions stay over the foot of the dialog: what is scrolled to must clear them */
+  scroll-padding-bottom: 112px;
 }
 .dialog::backdrop { background: rgb(2 30 42 / .5); backdrop-filter: blur(6px); }
 .dialog[open] { animation: rise .2s var(--ease); }
