@@ -412,6 +412,9 @@ function AccessDialog({ close, piggy }: Close & { piggy: Piggy }) {
   );
 }
 
+/** Brings into view something that appears below the field which called for it. */
+const reveal = (element: HTMLElement | null) => element?.scrollIntoView({ block: 'nearest' });
+
 function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
   piggy?: Piggy; copyOf?: Piggy; ownership?: 'personal' | 'shared' | undefined;
 }) {
@@ -458,8 +461,7 @@ function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
         </p>
       )}
       <Form form={form} submit={piggy ? 'Salvar alterações' : 'Criar cofrinho'} onCancel={close}
-        disabled={(becomingPersonal && !form.values.acknowledgePrivate)
-          || (!piggy && initial !== null && initial > snap.summary.availableMinor)}
+        disabled={!piggy && initial !== null && initial > snap.summary.availableMinor}
         onSubmit={form.submit(async (v) => {
           if (piggy) {
             await command('piggy.update', { piggyId: piggy.id, ...v }, 'Alterações salvas', form.opId);
@@ -506,13 +508,13 @@ function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
           </Select>
         )}
         {becomingPersonal && (
-          <>
+          <div className="form" ref={reveal}>
             <Alert tone="warning">
               Os outros membros perdem o acesso a este cofrinho e ao histórico dele. O valor passa a aparecer para eles
               apenas no total privado. O que já viram continua conhecido.
             </Alert>
             <Check name="acknowledgePrivate">Tornar este cofrinho visível só para mim</Check>
-          </>
+          </div>
         )}
         {!piggy && form.values.ownership === 'shared' && (
           <AccessFields form={form} members={snap.members} ownerId={snap.me.userId} />
