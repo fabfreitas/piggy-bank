@@ -8,6 +8,7 @@ import { monthName } from '../../shared/date.ts';
 import { percentOf, percentText, sum } from '../../shared/money.ts';
 import { CATEGORIES, SOURCE_TYPES, type Category, type LedgerKind, type Source } from '../../shared/types.ts';
 import { useApp, useFormat } from '../lib/app.tsx';
+import { useMask } from '../lib/privacy.ts';
 import { Link, navigate } from '../lib/router.tsx';
 import { ActionButton, useQuickActions } from './actions.tsx';
 import { useDescribe } from './cards.tsx';
@@ -319,6 +320,7 @@ export function Dock() {
   const { snap, open } = useApp();
   const canAct = useQuickActions().some((a) => a.blocked === null);
   const [query, setQuery] = useState('');
+  const mask = useMask();
   const plan = snap.notices.find((n) => n.href === '/plan');
   const places: Hit[] = [
     ...snap.piggies.map((p) => ({ to: `/piggy-banks/${p.id}`, label: p.name, kind: 'Cofrinho', icon: PIGGY_GLYPHS[p.icon] })),
@@ -353,7 +355,7 @@ export function Dock() {
         </div>
       ) : (
         <ul className="dock__chips" aria-label="Atalhos">
-          {chip('/plan', plan ? plan.title : 'Plano do mês', plan ? 'dock__due' : undefined)}
+          {chip('/plan', plan ? mask(plan.title) : 'Plano do mês', plan ? 'dock__due' : undefined)}
           {chip('/transactions', 'Últimas movimentações')}
           {chip('/sources', 'Fontes')}
         </ul>

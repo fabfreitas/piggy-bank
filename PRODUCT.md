@@ -33,7 +33,8 @@ what is still available, which is the first less the second. There is no total t
 ## Operating Context
 
 - Amounts are typed in by hand. There is no connection to banks, exchanges or market prices.
-- Every change to money goes into an append-only ledger. Balances are derived from it.
+- Every change to money goes into a ledger. Balances are derived from it. A money movement of a piggy bank
+  can be edited or deleted by whoever recorded it or manages the piggy bank, and the history says who did.
 - Runs on the owner's machine, with the server's own SQLite database. Hosting is undecided.
 - Reminders are in the app only. There is no email or push notification.
 

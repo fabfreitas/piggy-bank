@@ -1,9 +1,10 @@
 import {
-  ArrowLeftRight, Bell, CalendarCheck, ChartColumn, ChevronRight, LayoutGrid, Landmark, LogOut, Menu, PiggyBank, Plus, Settings,
-  ShieldCheck, Users, type LucideIcon,
+  ArrowLeftRight, Bell, CalendarCheck, ChartColumn, ChevronRight, Eye, EyeClosed, LayoutGrid, Landmark, LogOut, Menu, PiggyBank,
+  Plus, Settings, ShieldCheck, Users, type LucideIcon,
 } from 'lucide-react';
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useApp } from '../lib/app.tsx';
+import { setValuesHidden, useMask, useValuesHidden } from '../lib/privacy.ts';
 import { useQuickActions } from './actions.tsx';
 import { Link, navigate, usePath } from '../lib/router.tsx';
 import { Avatar, AvatarStack, Logo, PageHeader, Popover, ThemeChoice } from './ui.tsx';
@@ -73,8 +74,20 @@ function SpaceSelect() {
   );
 }
 
+/** The open eye says the values are in sight, the closed one that they are hidden. */
+function ValuesToggle() {
+  const hidden = useValuesHidden();
+  const label = hidden ? 'Mostrar valores' : 'Esconder valores';
+  return (
+    <button type="button" className="orb" aria-label={label} title={label} onClick={() => setValuesHidden(!hidden)}>
+      {hidden ? <EyeClosed aria-hidden="true" /> : <Eye aria-hidden="true" />}
+    </button>
+  );
+}
+
 function Notifications() {
   const { snap, command, toast } = useApp();
+  const mask = useMask();
   const count = snap.notices.length + (snap.unreadCount > 0 ? 1 : 0);
   return (
     <Popover className="orb" label={`Notificações: ${count}`}
@@ -97,7 +110,7 @@ function Notifications() {
             )}
             {snap.notices.map((n) => (
               <li key={n.id} className={`notice notice--${n.tone}`}>
-                <Link to={n.href} onClick={close}><strong>{n.title}</strong><span>{n.detail}</span></Link>
+                <Link to={n.href} onClick={close}><strong>{mask(n.title)}</strong><span>{mask(n.detail)}</span></Link>
               </li>
             ))}
           </ul>
@@ -149,6 +162,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </button>
           )}
           <nav className="topnav topnav--end" aria-label="Plano e configurações">{items.filter((i) => AT_END.includes(i.to)).map(navLink)}</nav>
+          <ValuesToggle />
           <Notifications />
           <div className="people-here">
             {snap.members.length > 1 && <AvatarStack names={snap.members.filter((m) => m.active).map((m) => m.name)} />}

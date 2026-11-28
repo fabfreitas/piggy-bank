@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatMoney, MoneyError, parseAmount, percentOf, sum, toDecimalString } from '../shared/money.ts';
+import {
+  CURRENCY_CODES, formatMoney, maskAmounts, MoneyError, parseAmount, percentOf, sum, toDecimalString,
+} from '../shared/money.ts';
 
 test('reads both European and English number styles', () => {
   for (const [text, minor] of [
@@ -34,4 +36,31 @@ test('formats exactly', () => {
   assert.equal(percentOf(34000, 50000), 68);
   assert.equal(percentOf(1, 3), 33.3);
   assert.equal(percentOf(5, 0), 0);
+});
+
+test('hides every amount the app writes, in each currency and locale', () => {
+  for (const locale of ['pt-BR', 'pt-PT']) {
+    for (const currency of CURRENCY_CODES) {
+      for (const minor of [0, 5, -123, 123450, 1234567, -999999999999]) {
+        for (const options of [{}, { whole: true }, { signed: true }]) {
+          const written = formatMoney(minor, currency, locale, options);
+          const hidden = maskAmounts(written);
+          assert.doesNotMatch(hidden, /\d/, `${locale} ${written} -> ${hidden}`);
+          assert.equal(hidden.match(/\*+/g)?.join(), '****', `${locale} ${written} -> ${hidden}`);
+        }
+      }
+    }
+  }
+});
+
+test('hides the amounts quoted in a text and nothing else', () => {
+  const quoted = (minor: number) => formatMoney(minor, 'EUR');
+  assert.equal(
+    maskAmounts(`Plano de maio: faltam ${quoted(123450)}. Meta: de nada para ${quoted(-500)}.`),
+    'Plano de maio: faltam €\u00a0****. Meta: de nada para -€\u00a0****.',
+  );
+  assert.equal(maskAmounts('Paguei €40, depois 1 250,50 € e 30 euros'), 'Paguei €****, depois **** € e **** euros');
+  assert.equal(maskAmounts('Saldo de CHF 12 e 15 USD'), 'Saldo de CHF **** e **** USD');
+  const other = '3 cofrinhos, 54,5% separado, vence em 01/02/2027, por 7 dias';
+  assert.equal(maskAmounts(other), other);
 });

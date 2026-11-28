@@ -14,6 +14,7 @@ import { need, openPiggy, openSource, spaceContext, type SpaceContext } from './
 import { audit, hashPassword, readSettings, signOutOthers, verifyPassword } from './auth.ts';
 import { all, get, run, transaction, type DB, type Row } from './db.ts';
 import { AppError, conflict, forbidden, invalid, notFound } from './errors.ts';
+import { deleteEntry, editEntry, SPEND_REDUCTION } from './corrections.ts';
 import * as input from './input.ts';
 import type { Payload } from './input.ts';
 import {
@@ -402,13 +403,17 @@ const handlers: Record<string, Handler> = {
       append(ctx.db, {
         ...entry(ctx, space), kind: 'source.balance', sourceId: paid.source.id, amountMinor: -value,
         balanceMinor: assertMinor(paid.last.balance_minor - value), effectiveDate: date,
-        changes: ['Reduzido por um gasto de cofrinho'],
+        changes: [SPEND_REDUCTION],
       });
     }
     if (complete && !markedComplete(ctx.db, piggy.id)) {
       append(ctx.db, { ...entry(ctx, space), kind: 'piggy.completed', piggyId: piggy.id, effectiveDate: date });
     }
   },
+
+  'entry.edit': editEntry,
+
+  'entry.delete': deleteEntry,
 
   'piggy.reopen'(ctx, p) {
     const { piggy, space } = openPiggy(ctx.db, ctx.actor.id, p.piggyId, 'manage');

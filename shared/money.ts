@@ -132,3 +132,18 @@ export function percentOf(part: number, whole: number): number {
 
 /** The same share, written with a decimal comma, e.g. "54,5%". */
 export const percentText = (part: number, whole: number) => `${String(percentOf(part, whole)).replace('.', ',')}%`;
+
+/** A currency as written beside an amount, in any of the locales above or by hand. */
+const MARK = String.raw`(?:R\$|US\$|JP¥|[€$£¥]|\b(?:${CURRENCY_CODES.join('|')})\b)`;
+/** Digits with their separators; a space joins them only before a group of three. */
+const DIGITS = String.raw`\d+(?:(?:[.,'’]|[ \u00a0\u202f](?=\d{3}(?!\d)))\d+)*`;
+const AMOUNTS = new RegExp(
+  String.raw`(${MARK}\s?[-−]?)${DIGITS}|${DIGITS}(?=\s?(?:${MARK}|(?:euros?|reais)\b))`, 'g',
+);
+
+/**
+ * Writes asterisks over every amount of money in a text, always the same number
+ * of them, so the size of a value does not show. The currency and the sign stay,
+ * as do numbers that are not money, such as dates and percentages.
+ */
+export const maskAmounts = (text: string) => text.replace(AMOUNTS, (_, currency: string | undefined) => `${currency ?? ''}****`);

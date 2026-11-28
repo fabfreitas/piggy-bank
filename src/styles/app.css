@@ -391,7 +391,8 @@ td .badge--warning { margin-left: var(--s-2); }
 .activity { display: flex; flex-direction: column; }
 .activity li { display: flex; gap: var(--s-3); padding: var(--s-3) 0; border-top: 1px solid var(--line); }
 .activity li:first-child { border-top: 0; padding-top: 0; }
-.activity li > div { min-width: 0; overflow-wrap: anywhere; }
+.activity__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.activity__tools { display: flex; flex: none; align-items: flex-start; }
 
 /* ---------------------------------------------------------------- detail screens */
 .hero-card__top { display: flex; justify-content: space-between; align-items: flex-start; }
@@ -417,7 +418,10 @@ td .badge--warning { margin-left: var(--s-2); }
 .filters .text-btn, .range { padding: 0 var(--s-4); min-height: var(--control); border-radius: 999px; background: var(--card); }
 .range { padding-right: 0; }
 .filters .icon-btn--line { border-color: var(--line-control); background: var(--solid); }
-.filters > select, .filters__sort select { width: auto; min-width: 160px; }
+.filters > select, .filters__body > select, .filters__sort select { width: auto; min-width: 160px; }
+/* on larger screens the foldable part has no box of its own: its controls sit in the row with the search */
+.filters__body { display: contents; }
+.filters .filters__toggle { display: none; }
 .search { position: relative; flex: 1 1 240px; }
 .search svg { position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--muted); }
 .search input { padding-left: 40px !important; }
@@ -625,13 +629,23 @@ td .badge--warning { margin-left: var(--s-2); }
   .goal__foot { min-height: 0; }
   .goal__foot:empty { display: none; }
   .big { font-size: 26px; }
-  .filters > select { flex: 1 1 140px; min-width: 0; }
+  .filters > select, .filters__body > select { flex: 1 1 140px; min-width: 0; }
+  .filters:has(.filters__toggle) .search { flex: 1 1 0; min-width: 0; }
+  .filters .filters__toggle { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--ink); text-decoration: none; }
+  .filters__toggle svg { width: 18px; height: 18px; }
+  .filters__toggle[aria-expanded='true'] .filters__chevron { transform: rotate(180deg); }
+  .filters__count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+    background: var(--accent); color: var(--on-accent); font-size: 13px; }
+  .filters__body { display: none; }
+  .filters__body--open { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); width: 100%; }
   .filters__sort { width: 100%; margin-left: 0; }
   .filters__sort select { flex: 1; min-width: 0; }
   .segmented button { min-height: var(--control); min-width: var(--control); }
   .range { flex: 1 1 100%; }
   .range input { flex: 1; }
   .range:has(input) { min-width: 0; }
+  /* one above the other, so the words keep their width */
+  .activity__tools { flex-direction: column; margin-right: calc(-1 * var(--s-2)); }
   .more, .back { min-height: var(--control); }
   .card-head__open { width: var(--control); height: var(--control); }
 }

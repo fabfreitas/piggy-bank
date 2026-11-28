@@ -8,6 +8,7 @@ import { Alert } from '../components/form.tsx';
 import { Dock, lastUpdate, MoneyCard, StatCards, WeekAndRecent } from '../components/overview.tsx';
 import { Empty, Segmented, useTitle } from '../components/ui.tsx';
 import { useApp, useFormat } from '../lib/app.tsx';
+import { useMask } from '../lib/privacy.ts';
 import { Link } from '../lib/router.tsx';
 import { withTransition } from '../lib/transition.ts';
 
@@ -181,6 +182,7 @@ function Goals({ shown, children }: { shown: Shown; children: ReactNode }) {
 export function Dashboard() {
   const { snap, open } = useApp();
   const { money } = useFormat();
+  const mask = useMask();
   const [shown, setShown] = useState<Shown>('all');
   const short = -snap.summary.availableMinor;
   const plan = snap.notices.find((n) => n.href === '/plan');
@@ -212,7 +214,7 @@ export function Dashboard() {
         {plan && (
           <Link to="/plan" className="plan-line">
             <CalendarCheck aria-hidden="true" />
-            <strong>{plan.title}</strong>
+            <strong>{mask(plan.title)}</strong>
             <ArrowRight aria-hidden="true" />
           </Link>
         )}

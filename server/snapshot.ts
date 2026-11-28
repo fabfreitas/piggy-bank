@@ -184,8 +184,8 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
     const seesCounter = r.counter_piggy_id ? piggyNames.has(r.counter_piggy_id) : false;
     if (r.piggy_id && !seesPiggy && !seesCounter) continue;
     if (r.source_id && !sourceNames.has(r.source_id)) continue;
-    // A transfer with one side the viewer cannot open keeps only the side they can.
-    const partial = r.kind === 'piggy.transfer' && !(seesPiggy && seesCounter);
+    // A transfer, or its correction, with one side the viewer cannot open keeps only the side they can.
+    const partial = r.counter_piggy_id !== null && !(seesPiggy && seesCounter);
     ledger.push({
       seq: r.seq,
       kind: r.kind,
@@ -204,7 +204,7 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
       createdAt: r.created_at,
       actorId: r.actor_id,
       actorName: names.get(r.actor_id) ?? 'Desconhecido',
-      changes: JSON.parse(r.changes),
+      changes: partial ? [] : JSON.parse(r.changes),
     });
   }
 

@@ -6,6 +6,7 @@ import { Empty } from './components/ui.tsx';
 import { ApiError, request } from './lib/api.ts';
 import { AppContext, type Action, type AppState } from './lib/app.tsx';
 import { listenForChanges } from './lib/live.ts';
+import { useMask } from './lib/privacy.ts';
 import { jumpTo, Link, usePath } from './lib/router.tsx';
 import { withTransition } from './lib/transition.ts';
 import { Admin } from './screens/Admin.tsx';
@@ -65,6 +66,7 @@ export function App() {
   const [action, setAction] = useState<Action | null>(null);
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState('');
+  const mask = useMask();
   /** The newest reading asked for, and the one on screen. */
   const latest = useRef(0);
   const applied = useRef(0);
@@ -260,7 +262,7 @@ export function App() {
       {/* A screen starts afresh in another space, with that space's own filters. */}
       <Shell><Screen key={snap.space.id} /></Shell>
       {action && <ActionDialog key={`${action.type}-${snap.space.id}`} action={action} />}
-      <div className="toast" role="status" aria-live="polite">{message && <p>{message}</p>}</div>
+      <div className="toast" role="status" aria-live="polite">{message && <p>{mask(message)}</p>}</div>
     </AppContext.Provider>
   );
 }

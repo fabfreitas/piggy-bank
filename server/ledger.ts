@@ -54,14 +54,18 @@ export function piggyBalance(db: DB, piggyId: string): number {
   return assertMinor(row.total as number);
 }
 
-/** The most that can be taken out of a piggy bank with a given date. */
-export function piggyWithdrawableOn(db: DB, piggyId: string, date: string): number {
-  const rows = all(db,
+/** Every entry about a piggy bank, as the day by day balance reads them. */
+export function piggyMovements(db: DB, piggyId: string): Movement[] {
+  return all(db,
     `SELECT seq, kind, piggy_id AS piggyId, counter_piggy_id AS counterPiggyId, amount_minor AS amountMinor,
        balance_minor AS balanceMinor, counter_balance_minor AS counterBalanceMinor, effective_date AS effectiveDate
      FROM ledger WHERE piggy_id = :id OR counter_piggy_id = :id`,
-    { id: piggyId });
-  return assertMinor(withdrawableOn(piggyId, rows as unknown as Movement[], date));
+    { id: piggyId }) as unknown as Movement[];
+}
+
+/** The most that can be taken out of a piggy bank with a given date. */
+export function piggyWithdrawableOn(db: DB, piggyId: string, date: string): number {
+  return assertMinor(withdrawableOn(piggyId, piggyMovements(db, piggyId), date));
 }
 
 /** Everything allocated in a space. Transfers move money between boxes, so they do not count. */

@@ -157,6 +157,9 @@ export type LedgerKind =
   | 'piggy.draw'
   | 'piggy.completed'
   | 'piggy.reopened'
+  /** A money movement was changed or removed afterwards. These say what it was. */
+  | 'piggy.entry_edited'
+  | 'piggy.entry_deleted'
   | 'source.created'
   | 'source.updated'
   | 'source.balance'

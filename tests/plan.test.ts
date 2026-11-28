@@ -130,17 +130,20 @@ test('a database from the earlier version is copied aside and brought up to date
   first.exec(`ALTER TABLE piggies DROP COLUMN monthly_plan_minor;
     UPDATE users SET locale = 'en-IE';
     UPDATE spaces SET name = 'Personal' WHERE kind = 'personal';
+    CREATE TRIGGER ledger_no_update BEFORE UPDATE ON ledger BEGIN SELECT RAISE(ABORT, 'no'); END;
+    CREATE TRIGGER ledger_no_delete BEFORE DELETE ON ledger BEGIN SELECT RAISE(ABORT, 'no'); END;
     PRAGMA user_version = 0;`);
   first.close();
 
   const db = openDatabase(path);
-  assert.equal(get(db, 'PRAGMA user_version')!.user_version, 1);
+  assert.equal(get(db, 'PRAGMA user_version')!.user_version, 2);
+  assert.equal(get(db, `SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'ledger'`)!.n, 0);
   assert.deepEqual(all(db, 'SELECT DISTINCT locale FROM users').map((r) => r.locale), ['pt-BR']);
   assert.deepEqual(all(db, `SELECT DISTINCT name FROM spaces WHERE kind = 'personal'`).map((r) => r.name), ['Pessoal']);
   assert.equal(get(db, 'SELECT COUNT(*) AS n FROM piggies WHERE monthly_plan_minor IS NULL')!.n, 6);
   db.close();
 
-  const backup = `${path}.antes-da-versao-1.bak`;
+  const backup = `${path}.antes-da-versao-2.bak`;
   assert.ok(existsSync(backup));
   const copy = new DatabaseSync(backup, { readOnly: true });
   assert.equal(copy.prepare('SELECT DISTINCT locale FROM users').get()!.locale, 'en-IE');

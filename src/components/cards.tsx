@@ -1,12 +1,13 @@
 import {
   Archive, ArchiveRestore, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleCheck, Landmark, Lock, PenLine,
-  Plus, RotateCcw, ShoppingBag, Users, Wallet,
+  Plus, RotateCcw, ShoppingBag, Trash2, Users, Wallet,
 } from 'lucide-react';
 import { monthName } from '../../shared/date.ts';
 import { percentOf, percentText } from '../../shared/money.ts';
-import { atLeast } from '../../shared/permissions.ts';
+import { atLeast, mayCorrect, MONEY_MOVES } from '../../shared/permissions.ts';
 import type { LedgerEntry, Piggy } from '../../shared/types.ts';
 import { useApp, useFormat } from '../lib/app.tsx';
+import { useMask } from '../lib/privacy.ts';
 import { Link } from '../lib/router.tsx';
 import {
   AvatarStack, CompletedBadge, Glyph, PaceBadge, PaceNote, PIGGY_GLYPHS, Ticks,
@@ -101,8 +102,8 @@ export function entryGroup(entry: LedgerEntry): EntryGroup {
 }
 
 /** One ledger entry in words, with its icon, amount and where it links. */
-export function useDescribe() {
-  const { money } = useFormat();
+export function useDescribe(format?: Parameters<typeof useFormat>[0]) {
+  const { money } = useFormat(format);
   return (e: LedgerEntry) => {
     const amount = money(Math.abs(e.amountMinor ?? 0), e.currency);
     const balance = e.balanceMinor === null ? '' : money(e.balanceMinor, e.currency);
@@ -119,6 +120,8 @@ export function useDescribe() {
       case 'piggy.transfer': return of(ArrowLeftRight, `${amount} transferido de ${piggy} para ${e.counterPiggyName}`, amount);
       case 'piggy.spend': return of(ShoppingBag, `${amount} gasto de ${piggy}`, `−${amount}`, 'out');
       case 'piggy.draw': return of(ShoppingBag, `${amount} gasto de ${piggy}, a repor`, `−${amount}`, 'out');
+      case 'piggy.entry_edited': return of(PenLine, `${piggy}: lançamento corrigido`);
+      case 'piggy.entry_deleted': return of(Trash2, `${piggy}: lançamento apagado`);
       case 'piggy.completed': return of(CircleCheck, `${piggy}: meta concluída`);
       case 'piggy.reopened': return of(RotateCcw, `${piggy}: meta reaberta`);
       case 'piggy.created': return of(Plus, `${piggy}: cofrinho criado`);
@@ -140,9 +143,25 @@ export function useDescribe() {
   };
 }
 
-export function Activity({ entries }: { entries: LedgerEntry[] }) {
+/** Whether this person may edit or delete the entry. The server enforces the same rule. */
+function useCorrectable() {
+  const { snap } = useApp();
+  return (e: LedgerEntry) => {
+    if (!MONEY_MOVES.includes(e.kind)) return false;
+    const ids = e.kind === 'piggy.transfer' ? [e.piggyId, e.counterPiggyId] : [e.piggyId];
+    const touched = ids.map((id) => snap.piggies.find((p) => p.id === id));
+    return touched.every((p) => p?.status === 'active')
+      && mayCorrect({ own: e.actorId === snap.me.userId, access: touched.map((p) => p!.myAccess) });
+  };
+}
+
+/** `editable` offers to edit or delete the money movements this person may change. */
+export function Activity({ entries, editable = false }: { entries: LedgerEntry[]; editable?: boolean }) {
+  const { open } = useApp();
+  const correctable = useCorrectable();
   const describe = useDescribe();
   const { date } = useFormat();
+  const mask = useMask();
   if (!entries.length) return <p className="muted">Nada aconteceu aqui ainda.</p>;
   return (
     <ol className="activity">
@@ -151,14 +170,26 @@ export function Activity({ entries }: { entries: LedgerEntry[] }) {
         return (
           <li key={e.seq}>
             <Glyph icon={d.icon} size="sm" />
-            <div>
+            <div className="activity__text">
               <p>{d.href ? <Link to={d.href} className="quiet-link">{d.text}</Link> : d.text}</p>
               <p className="muted small">
                 <time dateTime={e.effectiveDate}>{date(e.effectiveDate)}</time> · {e.actorName}
-                {e.note && <> · {e.note}</>}
+                {e.note && <> · {mask(e.note)}</>}
               </p>
-              {e.changes.length > 0 && <p className="muted small">{e.changes.join('; ')}</p>}
+              {e.changes.length > 0 && <p className="muted small">{mask(e.changes.join('; '))}</p>}
             </div>
+            {editable && correctable(e) && (
+              <div className="activity__tools">
+                <button type="button" className="icon-btn" title="Editar" aria-label={`Editar lançamento: ${d.text}, ${date(e.effectiveDate)}`}
+                  onClick={() => open({ type: 'entry-edit', seq: e.seq })}>
+                  <PenLine aria-hidden="true" />
+                </button>
+                <button type="button" className="icon-btn" title="Apagar" aria-label={`Apagar lançamento: ${d.text}, ${date(e.effectiveDate)}`}
+                  onClick={() => open({ type: 'entry-delete', seq: e.seq })}>
+                  <Trash2 aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </li>
         );
       })}

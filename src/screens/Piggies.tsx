@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, LayoutGrid, List, Plus, Search } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, ChevronDown, LayoutGrid, List, Plus, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { percentText, sum } from '../../shared/money.ts';
 import { CATEGORIES, PRIORITIES, type Piggy, type Priority } from '../../shared/types.ts';
@@ -97,6 +97,8 @@ export function Piggies({ sharedOnly }: { sharedOnly: boolean }) {
     ...NO_FILTERS, sort: 'amount' as Sort, descending: true,
   });
   const { query, category, ownership, status, priority, pace, sort, descending } = state;
+  // Only phones fold the filters away, and they start closed on each visit.
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     sessionStorage.setItem(LAST_LIST, sharedOnly ? '/shared' : '/piggy-banks');
@@ -124,7 +126,10 @@ export function Piggies({ sharedOnly }: { sharedOnly: boolean }) {
   const canCreate = snap.me.permissions.includes(sharedOnly ? 'createShared' : 'createPersonal')
     || (!sharedOnly && snap.me.permissions.includes('createShared'));
   const showCreate = canCreate && !(sharedOnly && snap.space.kind === 'personal');
-  const filtered = (Object.keys(NO_FILTERS) as (keyof typeof NO_FILTERS)[]).some((k) => state[k] !== NO_FILTERS[k]);
+  const applied = (Object.keys(NO_FILTERS) as (keyof typeof NO_FILTERS)[]).filter((k) => state[k] !== NO_FILTERS[k]);
+  const filtered = applied.length > 0;
+  // The search stays in sight, so the closed filters only count the others.
+  const folded = applied.filter((k) => k !== 'query').length;
 
   return (
     <>
@@ -152,52 +157,60 @@ export function Piggies({ sharedOnly }: { sharedOnly: boolean }) {
               <Search aria-hidden="true" />
               <input type="search" placeholder="Buscar por nome" aria-label="Buscar cofrinhos" value={query} onChange={(e) => change({ query: e.target.value })} />
             </label>
-            <select aria-label="Categoria" value={category} onChange={(e) => change({ category: e.target.value })}>
-              <option value="">Todas as categorias</option>
-              {options(CATEGORIES)}
-            </select>
-            {!sharedOnly && (
-              <select aria-label="Tipo" value={ownership} onChange={(e) => change({ ownership: e.target.value as typeof ownership })}>
-                <option value="all">Todos os tipos</option>
-                <option value="personal">Pessoais</option>
-                <option value="shared">Compartilhados</option>
+            <button type="button" className="text-btn filters__toggle" aria-expanded={filtersOpen} aria-controls="piggy-filters"
+              onClick={() => setFiltersOpen(!filtersOpen)}>
+              Filtros
+              {folded > 0 && <span className="filters__count">{folded}<span className="sr-only"> em uso</span></span>}
+              <ChevronDown className="filters__chevron" aria-hidden="true" />
+            </button>
+            <div id="piggy-filters" className={`filters__body${filtersOpen ? ' filters__body--open' : ''}`}>
+              <select aria-label="Categoria" value={category} onChange={(e) => change({ category: e.target.value })}>
+                <option value="">Todas as categorias</option>
+                {options(CATEGORIES)}
               </select>
-            )}
-            <select aria-label="Situação" value={status} onChange={(e) => change({ status: e.target.value as typeof status })}>
-              <option value="active">Ativos</option>
-              <option value="completed">Concluídos</option>
-              <option value="archived">Arquivados</option>
-              <option value="all">Todas as situações</option>
-            </select>
-            <select aria-label="Prioridade" value={priority} onChange={(e) => change({ priority: e.target.value as typeof priority })}>
-              <option value="">Todas as prioridades</option>
-              {options(PRIORITIES)}
-            </select>
-            <select aria-label="Ritmo" value={pace} onChange={(e) => change({ pace: e.target.value as typeof pace })}>
-              <option value="">Qualquer ritmo</option>
-              {options(PACES)}
-            </select>
-            {filtered && (
-              <button type="button" className="text-btn" onClick={() => change(NO_FILTERS)}>Limpar filtros</button>
-            )}
-            <div className="filters__sort">
-              <select aria-label="Ordenar por" value={sort}
-                onChange={(e) => {
-                  const next = e.target.value as Sort;
-                  change({ sort: next, descending: !ASCENDING_FIRST.includes(next) });
-                }}>
-                {Object.entries(SORTS).map(([v, l]) => <option key={v} value={v}>Ordem: {l}</option>)}
+              {!sharedOnly && (
+                <select aria-label="Tipo" value={ownership} onChange={(e) => change({ ownership: e.target.value as typeof ownership })}>
+                  <option value="all">Todos os tipos</option>
+                  <option value="personal">Pessoais</option>
+                  <option value="shared">Compartilhados</option>
+                </select>
+              )}
+              <select aria-label="Situação" value={status} onChange={(e) => change({ status: e.target.value as typeof status })}>
+                <option value="active">Ativos</option>
+                <option value="completed">Concluídos</option>
+                <option value="archived">Arquivados</option>
+                <option value="all">Todas as situações</option>
               </select>
-              <button type="button" className="icon-btn icon-btn--line" onClick={() => change({ descending: !descending })}
-                aria-label={descending ? 'Ordem decrescente. Mudar para crescente' : 'Ordem crescente. Mudar para decrescente'}>
-                {descending ? <ArrowDownWideNarrow aria-hidden="true" /> : <ArrowUpNarrowWide aria-hidden="true" />}
-              </button>
-              <Segmented label="Exibição" value={view}
-                onChange={(v) => {
-                  localStorage.setItem('piggy.view', v);
-                  withTransition(() => setView(v), 'fade');
-                }}
-                options={[['grid', <LayoutGrid key="g" aria-hidden="true" />, 'Ver em blocos'], ['list', <List key="l" aria-hidden="true" />, 'Ver em lista']]} />
+              <select aria-label="Prioridade" value={priority} onChange={(e) => change({ priority: e.target.value as typeof priority })}>
+                <option value="">Todas as prioridades</option>
+                {options(PRIORITIES)}
+              </select>
+              <select aria-label="Ritmo" value={pace} onChange={(e) => change({ pace: e.target.value as typeof pace })}>
+                <option value="">Qualquer ritmo</option>
+                {options(PACES)}
+              </select>
+              {filtered && (
+                <button type="button" className="text-btn" onClick={() => change(NO_FILTERS)}>Limpar filtros</button>
+              )}
+              <div className="filters__sort">
+                <select aria-label="Ordenar por" value={sort}
+                  onChange={(e) => {
+                    const next = e.target.value as Sort;
+                    change({ sort: next, descending: !ASCENDING_FIRST.includes(next) });
+                  }}>
+                  {Object.entries(SORTS).map(([v, l]) => <option key={v} value={v}>Ordem: {l}</option>)}
+                </select>
+                <button type="button" className="icon-btn icon-btn--line" onClick={() => change({ descending: !descending })}
+                  aria-label={descending ? 'Ordem decrescente. Mudar para crescente' : 'Ordem crescente. Mudar para decrescente'}>
+                  {descending ? <ArrowDownWideNarrow aria-hidden="true" /> : <ArrowUpNarrowWide aria-hidden="true" />}
+                </button>
+                <Segmented label="Exibição" value={view}
+                  onChange={(v) => {
+                    localStorage.setItem('piggy.view', v);
+                    withTransition(() => setView(v), 'fade');
+                  }}
+                  options={[['grid', <LayoutGrid key="g" aria-hidden="true" />, 'Ver em blocos'], ['list', <List key="l" aria-hidden="true" />, 'Ver em lista']]} />
+              </div>
             </div>
           </div>
 

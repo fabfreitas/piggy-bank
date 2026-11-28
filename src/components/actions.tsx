@@ -7,13 +7,14 @@ import { CURRENCIES, parseAmount, toInputString, type Currency } from '../../sha
 import { ACCESS_LEVELS, atLeast, MONEY_MOVES, whyNotPersonal } from '../../shared/permissions.ts';
 import {
   CATEGORIES, ICON_LABELS, PIGGY_ICONS, PRIORITIES, SOURCE_ALREADY_UPDATED, SOURCE_TYPES,
-  type AccessLevel, type Member, type Piggy, type Source,
+  type AccessLevel, type LedgerEntry, type Member, type Piggy, type Source,
 } from '../../shared/types.ts';
 import { useApp, useFormat, type Action } from '../lib/app.tsx';
 import { navigate } from '../lib/router.tsx';
 import {
   Alert, AmountInput, Check, Dialog, Form, Input, options, Select, TextArea, useForm, type FormState,
 } from './form.tsx';
+import { useDescribe } from './cards.tsx';
 import { PIGGY_GLYPHS } from './ui.tsx';
 
 function amountOrNull(text: string, currency: Currency): number | null {
@@ -75,6 +76,8 @@ export function ActionDialog({ action }: { action: Action }) {
       const found = piggy(action.piggyId);
       return found ? <SpendDialog close={close} piggy={found} /> : <Gone close={close} />;
     }
+    case 'entry-edit': return <EntryDialog key={action.seq} close={close} seq={action.seq} mode="edit" />;
+    case 'entry-delete': return <EntryDialog key={action.seq} close={close} seq={action.seq} mode="delete" />;
     case 'archive': {
       const found = piggy(action.piggyId);
       return found ? <ArchiveDialog close={close} piggy={found} /> : <Gone close={close} />;
@@ -361,6 +364,97 @@ function TransferDialog({ close, fromId }: Close & { fromId?: string | undefined
         )}
         <Input name="note" label="Observação (opcional)" maxLength={300} />
       </Form>
+    </Dialog>
+  );
+}
+
+/**
+ * Keeps the entry as it was last seen: deleting it takes it out of the data
+ * before the dialog closes. If someone else deleted it, the server says so.
+ */
+function EntryDialog({ close, seq, mode }: Close & { seq: number; mode: 'edit' | 'delete' }) {
+  const { snap } = useApp();
+  const found = snap.ledger.find((e) => e.seq === seq);
+  const last = useRef(found);
+  if (found) last.current = found;
+  const entry = last.current;
+  if (!entry) return <Gone close={close} />;
+  return mode === 'edit' ? <EditEntryDialog close={close} entry={entry} /> : <DeleteEntryDialog close={close} entry={entry} />;
+}
+
+/** The source balance a spend lowered, when this person can see that source. */
+function usePaidFrom(entry: LedgerEntry): string | null {
+  const { snap } = useApp();
+  if (entry.kind !== 'piggy.spend' && entry.kind !== 'piggy.draw') return null;
+  return snap.ledger.find((e) => e.seq === entry.seq + 1 && e.kind === 'source.balance'
+    && e.createdAt === entry.createdAt && e.amountMinor === -entry.amountMinor!)?.sourceName ?? null;
+}
+
+function EditEntryDialog({ close, entry }: Close & { entry: LedgerEntry }) {
+  const { snap, command } = useApp();
+  const describe = useDescribe();
+  const { date } = useFormat();
+  const source = usePaidFrom(entry);
+  const spend = entry.kind === 'piggy.spend' || entry.kind === 'piggy.draw';
+  const form = useForm({
+    amount: toInputString(entry.amountMinor!, entry.currency), effectiveDate: entry.effectiveDate, note: entry.note,
+    refill: entry.kind === 'piggy.draw',
+  }, { follow: true });
+  return (
+    <Dialog title="Editar lançamento" onClose={close}>
+      <p className="muted">{describe(entry).text}, em {date(entry.effectiveDate)}.</p>
+      <Form form={form} submit="Salvar alterações" onCancel={close} disabled={!form.values.effectiveDate}
+        onSubmit={form.submit(async (v) => {
+          await command('entry.edit', { seq: entry.seq, ...v }, 'Lançamento corrigido', form.opId);
+          close();
+        })}>
+        <AmountInput name="amount" label="Valor" currency={entry.currency} data-autofocus />
+        {/* A date typed halfway reads as empty. */}
+        <Input name="effectiveDate" label="Data" type="date" max={snap.me.today}
+          hint={form.values.effectiveDate ? undefined : 'Preencha a data completa para continuar.'} />
+        <Input name="note" label={spend ? 'Em que foi gasto?' : 'Observação (opcional)'} maxLength={300} />
+        {spend && <Check name="refill">Vou precisar juntar este valor de novo, então o progresso diminui</Check>}
+        {source && (
+          <p className="muted small">
+            O saldo de {source} acompanha a mudança de valor ou data. Se ele foi atualizado depois deste gasto, o
+            saldo atual continua como está.
+          </p>
+        )}
+        <p className="muted small">
+          Para trocar de cofrinho{spend && ' ou de fonte'}, apague este lançamento e registre outro.
+        </p>
+      </Form>
+    </Dialog>
+  );
+}
+
+function DeleteEntryDialog({ close, entry }: Close & { entry: LedgerEntry }) {
+  const { command } = useApp();
+  const describe = useDescribe();
+  const { date } = useFormat();
+  const source = usePaidFrom(entry);
+  const form = useForm({});
+  const piggy = entry.piggyName;
+  const effect = {
+    'piggy.allocate': `O valor sai de ${piggy} e volta ao disponível.`,
+    'piggy.withdraw': `O valor volta para ${piggy} e sai do disponível.`,
+    'piggy.transfer': `O valor volta de ${entry.counterPiggyName} para ${piggy}.`,
+    'piggy.spend': `O valor volta para ${piggy}.`,
+    'piggy.draw': `O valor volta para ${piggy}.`,
+  }[entry.kind as string];
+  return (
+    <Dialog title="Apagar lançamento" onClose={close}>
+      <p><strong>{describe(entry).text}</strong>, em {date(entry.effectiveDate)}.</p>
+      <p className="muted">
+        {effect}
+        {source && ` A redução em ${source} é desfeita; se o saldo dela foi atualizado depois, o saldo atual continua como está.`}
+      </p>
+      <p className="muted">Não dá para desfazer. O histórico guarda que o lançamento foi apagado, e por quem.</p>
+      <Form form={form} submit="Apagar lançamento" pending="Apagando" danger onCancel={close}
+        onSubmit={form.submit(async () => {
+          await command('entry.delete', { seq: entry.seq }, 'Lançamento apagado', form.opId);
+          close();
+        })} />
     </Dialog>
   );
 }
