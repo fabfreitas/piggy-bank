@@ -42,6 +42,10 @@ export const ICON_LABELS: Record<PiggyIcon, string> = {
 export const PRIORITIES = { high: 'Alta', medium: 'Média', low: 'Baixa' } as const;
 export type Priority = keyof typeof PRIORITIES;
 
+/** What a piggy bank's target stands for: an amount to save, or a debt to pay off in installments. */
+export const OBJECTIVES = { savings: 'Juntar dinheiro', installment: 'Pagamento parcelado' } as const;
+export type Objective = keyof typeof OBJECTIVES;
+
 export const LOCALES = {
   'pt-BR': 'Brasil: € 1.234,50',
   'pt-PT': 'Portugal: 1 234,50 €',
@@ -105,6 +109,7 @@ export interface Piggy {
   ownership: Ownership;
   ownerId: string;
   ownerName: string;
+  objective: Objective;
   targetMinor: number | null;
   targetDate: string | null;
   status: Status;

@@ -68,13 +68,14 @@ export function Reports() {
               <tbody>
                 {goals.map((p) => {
                   const g = p.goal;
-                  const remaining = Math.max(p.targetMinor! - g.savedMinor, 0);
+                  const paying = p.objective === 'installment';
                   return (
                     <tr key={p.id}>
                       <td data-label="Meta">
                         <div className="cell-pace">
                           <Link to={`/piggy-banks/${p.id}`} className="quiet-link">{p.name}</Link>
-                          {g.completed ? <CompletedBadge /> : <PaceBadge goal={g} />}
+                          {g.completed ? <CompletedBadge objective={p.objective} /> : <PaceBadge goal={g} />}
+                          {paying && <span className="muted small">Pagamento parcelado</span>}
                           {g.pace === 'new' && <span className="muted small">Recente demais para avaliar</span>}
                           {g.overdue && <span className="muted small">A data da meta passou</span>}
                         </div>
@@ -83,7 +84,9 @@ export function Reports() {
                       <td data-label="Progresso" className="num">
                         <div className="cell-pace cell-pace--end">
                           <span>{percentText(g.savedMinor, p.targetMinor!)}</span>
-                          {!g.completed && <span className="muted small">Faltam {money(remaining)}</span>}
+                          {!g.completed && (
+                            <span className="muted small">{paying ? 'Falta pagar' : 'Faltam'} {money(g.remainingMinor!)}</span>
+                          )}
                         </div>
                       </td>
                       <td data-label="Necessário por mês" className="num">{g.monthlyNeededMinor !== null ? money(g.monthlyNeededMinor) : <span className="muted">Não se aplica</span>}</td>

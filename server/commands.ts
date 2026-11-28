@@ -7,8 +7,8 @@ import {
   ACCESS_LEVELS, ALL_PERMISSIONS, MEMBER_ROLES, MONEY_MOVES, PERMISSIONS, ROLE_DEFAULTS, effectivePermissions, whyNotPersonal,
 } from '../shared/permissions.ts';
 import {
-  CATEGORIES, ICON_LABELS, LOCALES, PIGGY_ICONS, PRIORITIES, SOURCE_ALREADY_UPDATED, SOURCE_TYPES,
-  type AccessLevel, type MemberRole, type User,
+  CATEGORIES, ICON_LABELS, LOCALES, OBJECTIVES, PIGGY_ICONS, PRIORITIES, SOURCE_ALREADY_UPDATED, SOURCE_TYPES,
+  type AccessLevel, type MemberRole, type Objective, type User,
 } from '../shared/types.ts';
 import { need, openPiggy, openSource, spaceContext, type SpaceContext } from './access.ts';
 import { audit, hashPassword, readSettings, signOutOthers, verifyPassword } from './auth.ts';
@@ -93,9 +93,18 @@ function confirmShortfall(ctx: Context, space: SpaceContext, source: Row, takenM
     'acknowledgeShortfall', { allocatedMinor: allocated, gapMinor: gap });
 }
 
-function piggyFields(ctx: Context, p: Payload, currency: Currency, previousDate: string | null, previousPlan: number | null) {
+/** The fields of a piggy bank being created, or edited when it `previous`ly had values. */
+function piggyFields(ctx: Context, p: Payload, currency: Currency, previous?: Row) {
+  const previousDate: string | null = previous?.target_date ?? null;
+  const previousPlan: number | null = previous?.monthly_plan_minor ?? null;
+  // Left out of a request, the objective stays as it is.
+  const objective: Objective = p.objective === undefined ? (previous?.objective ?? 'savings')
+    : input.choice<Objective>(p, 'objective', 'um objetivo', Object.keys(OBJECTIVES) as Objective[]);
   const targetRaw = typeof p.target === 'string' ? p.target.trim() : '';
   const target = targetRaw ? input.amount(p, 'target', 'a meta', currency, { positive: true }) : null;
+  if (objective === 'installment' && target === null) {
+    throw invalid('Informe a meta: o total a quitar.', 'target');
+  }
   const targetDate = p.targetDate ? input.isoDate(p.targetDate, 'targetDate', 'a data da meta') : null;
   if (targetDate && targetDate !== previousDate && targetDate < localDate(ctx.now)) {
     throw invalid('Escolha uma data de meta a partir de hoje.', 'targetDate');
@@ -110,6 +119,7 @@ function piggyFields(ctx: Context, p: Payload, currency: Currency, previousDate:
     icon: input.choice(p, 'icon', 'um ícone', PIGGY_ICONS),
     category: input.choice(p, 'category', 'uma categoria', Object.keys(CATEGORIES)),
     priority: input.choice(p, 'priority', 'uma prioridade', Object.keys(PRIORITIES)),
+    objective,
     target,
     targetDate,
     monthlyPlan,
@@ -254,13 +264,14 @@ const handlers: Record<string, Handler> = {
       throw invalid('Cofrinhos compartilhados ficam em um espaço familiar.', 'ownership');
     }
     need(space, ownership === 'shared' ? 'createShared' : 'createPersonal');
-    const f = piggyFields(ctx, p, space.currency, null, null);
+    const f = piggyFields(ctx, p, space.currency);
     const id = randomUUID();
     run(ctx.db,
       `INSERT INTO piggies (id, space_id, name, description, icon, category, priority, ownership, owner_id,
-         target_minor, target_date, monthly_plan_minor, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
+         objective, target_minor, target_date, monthly_plan_minor, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
       id, space.id, f.name, f.description, f.icon, f.category, f.priority, ownership, ctx.actor.id,
-      f.target, f.targetDate, f.monthlyPlan, ctx.now.toISOString());
+      f.objective, f.target, f.targetDate, f.monthlyPlan, ctx.now.toISOString());
     const piggy = get(ctx.db, 'SELECT * FROM piggies WHERE id = ?', id)!;
     const changes = ownership === 'shared' ? setAccess(ctx.db, piggy, p.access ?? []) : [];
     append(ctx.db, { ...entry(ctx, space), kind: 'piggy.created', piggyId: id, balanceMinor: 0, changes });
@@ -280,7 +291,7 @@ const handlers: Record<string, Handler> = {
 
   'piggy.update'(ctx, p) {
     const { piggy, space } = openPiggy(ctx.db, ctx.actor.id, p.piggyId, 'manage');
-    const f = piggyFields(ctx, p, space.currency, piggy.target_date, piggy.monthly_plan_minor);
+    const f = piggyFields(ctx, p, space.currency, piggy);
     let ownership: string = piggy.ownership;
     if (p.ownership && p.ownership !== ownership) {
       const next = input.choice<'personal' | 'shared'>(p, 'ownership', 'um tipo', ['personal', 'shared']);
@@ -300,6 +311,7 @@ const handlers: Record<string, Handler> = {
       ['Categoria', label(CATEGORIES, piggy.category), label(CATEGORIES, f.category)],
       ['Prioridade', label(PRIORITIES, piggy.priority), label(PRIORITIES, f.priority)],
       ['Tipo', label(types, piggy.ownership), label(types, ownership)],
+      ['Objetivo', label(OBJECTIVES, piggy.objective).toLowerCase(), label(OBJECTIVES, f.objective).toLowerCase()],
       ['Meta', amountText(piggy.target_minor), amountText(f.target)],
       ['Data da meta', dateText(piggy.target_date), dateText(f.targetDate)],
       ['Contribuição mensal', amountText(piggy.monthly_plan_minor), amountText(f.monthlyPlan)],
@@ -309,13 +321,18 @@ const handlers: Record<string, Handler> = {
     if (changes.length === 0) return;
     run(ctx.db,
       `UPDATE piggies SET name = ?, description = ?, icon = ?, category = ?, priority = ?, ownership = ?,
-         target_minor = ?, target_date = ?, monthly_plan_minor = ? WHERE id = ?`,
-      f.name, f.description, f.icon, f.category, f.priority, ownership, f.target, f.targetDate, f.monthlyPlan, piggy.id);
+         objective = ?, target_minor = ?, target_date = ?, monthly_plan_minor = ? WHERE id = ?`,
+      f.name, f.description, f.icon, f.category, f.priority, ownership, f.objective, f.target, f.targetDate, f.monthlyPlan,
+      piggy.id);
     if (ownership === 'shared' && piggy.ownership === 'personal') {
       changes.push(...setAccess(ctx.db, { ...piggy, ownership }, []));
     }
     if (ownership === 'personal' && piggy.ownership === 'shared') changes.push(...clearAccess(ctx.db, piggy));
     append(ctx.db, { ...entry(ctx, space), kind: 'piggy.updated', piggyId: piggy.id, changes });
+    // "Completed" meant something else under the other objective.
+    if (f.objective !== piggy.objective && markedComplete(ctx.db, piggy.id)) {
+      append(ctx.db, { ...entry(ctx, space), kind: 'piggy.reopened', piggyId: piggy.id });
+    }
   },
 
   'piggy.access'(ctx, p) {
@@ -380,19 +397,22 @@ const handlers: Record<string, Handler> = {
     const { piggy, space } = openPiggy(ctx.db, ctx.actor.id, p.piggyId, 'contribute');
     requireActive(piggy);
     const value = input.amount(p, 'amount', 'o valor', space.currency, { positive: true });
+    const paying = piggy.objective === 'installment';
     const balance = piggyBalance(ctx.db, piggy.id);
     if (value > balance) {
-      throw invalid(`${piggy.name} tem ${money(balance, space.currency)}. Adicione dinheiro antes para registrar um gasto maior.`, 'amount');
+      const bigger = paying ? 'um pagamento' : 'um gasto';
+      throw invalid(`${piggy.name} tem ${money(balance, space.currency)}. Adicione dinheiro antes para registrar ${bigger} maior.`, 'amount');
     }
     const chosen = input.text(p, 'sourceId', 'de que fonte saiu o dinheiro', 80);
     const paid = chosen === SOURCE_ALREADY_UPDATED ? null : payingSource(ctx, space, chosen, value);
-    const refill = input.flag(p, 'refill');
+    // An installment paid is never to be saved again.
+    const refill = !paying && input.flag(p, 'refill');
     const complete = input.flag(p, 'completeGoal');
     if (refill && complete) throw invalid('Uma meta que precisa ser reposta não está concluída.', 'completeGoal');
     const previous = [paid?.last.effective_date as string | undefined, lastMovementDate(ctx.db, piggy.id)]
       .filter((d): d is string => Boolean(d)).sort().at(-1);
     const date = balanceDate(ctx, p.effectiveDate, previous);
-    const note = input.text(p, 'note', 'em que o dinheiro foi gasto', 300);
+    const note = input.text(p, 'note', paying ? 'a descrição do pagamento' : 'em que o dinheiro foi gasto', 300);
 
     append(ctx.db, {
       ...entry(ctx, space), kind: refill ? 'piggy.draw' : 'piggy.spend', piggyId: piggy.id, amountMinor: value,
@@ -418,7 +438,9 @@ const handlers: Record<string, Handler> = {
   'piggy.reopen'(ctx, p) {
     const { piggy, space } = openPiggy(ctx.db, ctx.actor.id, p.piggyId, 'manage');
     requireActive(piggy);
-    if (!markedComplete(ctx.db, piggy.id)) throw conflict(`${piggy.name} não foi marcado como concluído.`);
+    if (!markedComplete(ctx.db, piggy.id)) {
+      throw conflict(`${piggy.name} não foi marcado como ${piggy.objective === 'installment' ? 'quitado' : 'concluído'}.`);
+    }
     append(ctx.db, { ...entry(ctx, space), kind: 'piggy.reopened', piggyId: piggy.id });
   },
 

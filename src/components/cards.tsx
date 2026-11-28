@@ -1,5 +1,5 @@
 import {
-  Archive, ArchiveRestore, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleCheck, Landmark, Lock, PenLine,
+  Archive, ArchiveRestore, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, CircleCheck, Landmark, Lock, PenLine,
   Plus, RotateCcw, ShoppingBag, Trash2, Users, Wallet,
 } from 'lucide-react';
 import { monthName } from '../../shared/date.ts';
@@ -16,8 +16,8 @@ import {
 /**
  * One goal: what it holds, how far along it is as a row of ticks, where it
  * stands and, when this month's amount is missing, the way to add it. A goal
- * only its owner sees says so. The caller says which heading level the name
- * takes under its own headings.
+ * only its owner sees says so. One paid in installments also says what is still
+ * owed. The caller says which heading level the name takes under its own headings.
  */
 export function PiggyCard({ piggy, heading: Heading = 'h3' }: { piggy: Piggy; heading?: 'h2' | 'h3' | 'h4' }) {
   const { snap, open } = useApp();
@@ -31,6 +31,7 @@ export function PiggyCard({ piggy, heading: Heading = 'h3' }: { piggy: Piggy; he
   const add = () => open({ type: 'allocate', piggyId: piggy.id });
   const Icon = PIGGY_GLYPHS[piggy.icon];
   const month = monthName(snap.me.today);
+  const paying = piggy.objective === 'installment';
   return (
     <article className={`goal${apart ? ' goal--private' : ''}${active ? '' : ' goal--archived'}`}>
       <div className="goal__head">
@@ -49,10 +50,13 @@ export function PiggyCard({ piggy, heading: Heading = 'h3' }: { piggy: Piggy; he
       <div className="goal__summary">
         <p className="goal__figures">
           <span className="big">{money(piggy.balanceMinor)}</span>{' '}
-          <small>{piggy.targetMinor === null ? 'sem meta' : `de ${money(piggy.targetMinor, undefined, { whole: true })}`}</small>
+          <small>
+            {paying ? 'no cofrinho'
+              : piggy.targetMinor === null ? 'sem meta' : `de ${money(piggy.targetMinor, undefined, { whole: true })}`}
+          </small>
         </p>
         <div className="goal__status">
-          {piggy.goal.completed && <CompletedBadge />}
+          {piggy.goal.completed && <CompletedBadge objective={piggy.objective} />}
           {!active && <span className="badge">Arquivado</span>}
           <PaceBadge goal={piggy.goal} />
           {piggy.goal.pace === 'new' && <span className="badge">Meta nova</span>}
@@ -60,23 +64,33 @@ export function PiggyCard({ piggy, heading: Heading = 'h3' }: { piggy: Piggy; he
         </div>
       </div>
 
+      {paying && piggy.targetMinor !== null && (
+        <p className="goal__owed">
+          <span>
+            {piggy.goal.completed ? 'Pago' : 'Falta pagar'}{' '}
+            <strong>{money(piggy.goal.completed ? piggy.goal.savedMinor : piggy.goal.remainingMinor!)}</strong>
+          </span>
+          <small>meta de {money(piggy.targetMinor, undefined, { whole: true })}</small>
+        </p>
+      )}
+
       {piggy.targetMinor === null ? <p className="goal__open-ended">Guarde no seu ritmo: não há valor a alcançar.</p> : (
         <Ticks percent={percentOf(piggy.goal.savedMinor, piggy.targetMinor)} text={percentText(piggy.goal.savedMinor, piggy.targetMinor)}
-          label={`Progresso de ${piggy.name}`} done={piggy.goal.completed} />
+          label={`${paying ? 'Pagamento' : 'Progresso'} de ${piggy.name}`} done={piggy.goal.completed} />
       )}
 
       <div className="goal__meta">
         <p>{piggy.targetDate ? `Até ${date(piggy.targetDate)}` : 'Sem data da meta'}</p>
         {shared && <AvatarStack names={piggy.members.map((m) => m.name)} />}
       </div>
-      {piggy.goal.spentMinor > 0 && <p className="muted small">{money(piggy.goal.spentMinor)} gasto nesta meta</p>}
+      {!paying && piggy.goal.spentMinor > 0 && <p className="muted small">{money(piggy.goal.spentMinor)} gasto nesta meta</p>}
 
       {/* one figure at a time: what this month lacks takes the place of the monthly pace */}
       <div className="goal__foot">
         {(due === 0 || piggy.goal.overdue) && <PaceNote goal={piggy.goal} />}
         {due > 0 && (canAdd ? (
           <button type="button" className="goal__due" aria-label={`Adicionar dinheiro a ${piggy.name}. Faltam ${money(due)} em ${month}`} onClick={add}>
-            <span>Faltam <strong>{money(due)}</strong> em {month}</span><Plus aria-hidden="true" />
+            <span>{paying ? 'Adicionar' : 'Faltam'} <strong>{money(due)}</strong> em {month}</span><Plus aria-hidden="true" />
           </button>
         ) : <p className="muted small">Faltam <strong>{money(due)}</strong> em {month}</p>)}
       </div>
@@ -104,7 +118,10 @@ export function entryGroup(entry: LedgerEntry): EntryGroup {
 /** One ledger entry in words, with its icon, amount and where it links. */
 export function useDescribe(format?: Parameters<typeof useFormat>[0]) {
   const { money } = useFormat(format);
+  const { snap } = useApp();
   return (e: LedgerEntry) => {
+    // A spend of a piggy bank that pays something off reads as an installment.
+    const paying = snap.piggies.find((p) => p.id === e.piggyId)?.objective === 'installment';
     const amount = money(Math.abs(e.amountMinor ?? 0), e.currency);
     const balance = e.balanceMinor === null ? '' : money(e.balanceMinor, e.currency);
     const piggy = e.piggyName ?? '';
@@ -118,11 +135,13 @@ export function useDescribe(format?: Parameters<typeof useFormat>[0]) {
       case 'piggy.allocate': return of(ArrowDownLeft, `${amount} adicionado a ${piggy}`, `+${amount}`, 'in');
       case 'piggy.withdraw': return of(ArrowUpRight, `${amount} retirado de ${piggy}`, `−${amount}`, 'out');
       case 'piggy.transfer': return of(ArrowLeftRight, `${amount} transferido de ${piggy} para ${e.counterPiggyName}`, amount);
-      case 'piggy.spend': return of(ShoppingBag, `${amount} gasto de ${piggy}`, `−${amount}`, 'out');
-      case 'piggy.draw': return of(ShoppingBag, `${amount} gasto de ${piggy}, a repor`, `−${amount}`, 'out');
+      case 'piggy.spend':
+      case 'piggy.draw': return paying
+        ? of(Banknote, `Parcela de ${amount} paga com ${piggy}`, `−${amount}`, 'out')
+        : of(ShoppingBag, `${amount} gasto de ${piggy}${e.kind === 'piggy.draw' ? ', a repor' : ''}`, `−${amount}`, 'out');
       case 'piggy.entry_edited': return of(PenLine, `${piggy}: lançamento corrigido`);
       case 'piggy.entry_deleted': return of(Trash2, `${piggy}: lançamento apagado`);
-      case 'piggy.completed': return of(CircleCheck, `${piggy}: meta concluída`);
+      case 'piggy.completed': return of(CircleCheck, `${piggy}: ${paying ? 'dívida quitada' : 'meta concluída'}`);
       case 'piggy.reopened': return of(RotateCcw, `${piggy}: meta reaberta`);
       case 'piggy.created': return of(Plus, `${piggy}: cofrinho criado`);
       case 'piggy.updated': return of(PenLine, `${piggy}: dados editados`);

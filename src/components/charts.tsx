@@ -30,9 +30,14 @@ export interface Series {
   values: number[];
 }
 
-/** Balances over time. They change on the day they are recorded, so the lines step. */
-export function StepChart({ dates, series, label, currency }: {
+/**
+ * Balances over time. They change on the day they are recorded, so the lines step.
+ * A `target` is a level to reach, drawn across the chart; `extra` is one more
+ * figure for each date, read in the tip and the table but not drawn.
+ */
+export function StepChart({ dates, series, label, currency, target, extra }: {
   dates: string[]; series: Series[]; label: string; currency?: Parameters<ReturnType<typeof useFormat>['money']>[1];
+  target?: { label: string; value: number }; extra?: { label: string; values: number[] };
 }) {
   const { money, date } = useFormat();
   const hidden = useValuesHidden();
@@ -46,7 +51,7 @@ export function StepChart({ dates, series, label, currency }: {
   const start = times[0] ?? 0;
   const span = Math.max((times[times.length - 1] ?? 1) - start, 1);
   // At least four units tall, so the axis of an empty history does not repeat labels.
-  const peak = Math.max(...series.flatMap((s) => s.values), 400);
+  const peak = Math.max(...series.flatMap((s) => s.values), target?.value ?? 0, 400);
   const step = niceStep(peak);
   const top = Math.ceil(peak / step) * step;
   const x = (t: number) => left + ((t - start) / span) * (width - left - pad.right);
@@ -76,9 +81,10 @@ export function StepChart({ dates, series, label, currency }: {
   return (
     <div className="chart">
       <div className="chart__bar">
-        {series.length > 1 ? (
+        {series.length > 1 || target ? (
           <ul className="chart__legend">
             {series.map((s) => <li key={s.key}><i className={`key key--${s.tone}`} />{s.label}</li>)}
+            {target && <li><i className="key key--target" />{target.label}: {money(target.value, currency)}</li>}
           </ul>
         ) : <span />}
         <Segmented label={`${label}: formato`} value={view} onChange={setView} options={[['chart', 'Gráfico'], ['table', 'Tabela']]} />
@@ -101,7 +107,15 @@ export function StepChart({ dates, series, label, currency }: {
                   {date(new Date(t).toISOString().slice(0, 10), 'short')}
                 </text>
               ))}
+              {target && (
+                <line x1={left} x2={width - pad.right} y1={y(target.value)} y2={y(target.value)} className="chart__target" />
+              )}
               {series.map((s) => <path key={s.key} d={path(s.values)} className={`chart__line chart__line--${s.tone}`} />)}
+              {/* Where it stands now, which a line with a single date would not show. */}
+              {target && index === null && series.map((s) => (
+                <circle key={s.key} cx={x(times[times.length - 1]!)} cy={y(s.values[s.values.length - 1]!)} r="5"
+                  className={`chart__dot chart__dot--${s.tone}`} />
+              ))}
               {index !== null && (
                 <>
                   <line x1={x(times[index]!)} x2={x(times[index]!)} y1={pad.top} y2={height - pad.bottom} className="chart__cursor" />
@@ -118,16 +132,27 @@ export function StepChart({ dates, series, label, currency }: {
                 {series.map((s) => (
                   <p key={s.key}><i className={`key key--${s.tone}`} />{s.label}<strong>{money(s.values[index]!, currency)}</strong></p>
                 ))}
+                {extra && <p>{extra.label}<strong>{money(extra.values[index]!, currency)}</strong></p>}
               </div>
             )}
           </div>
         ) : (
           <div className="chart__table" style={{ maxHeight: height }} tabIndex={0}>
             <table className="table table--compact">
-              <thead><tr><th>Data</th>{series.map((s) => <th key={s.key} className="num">{s.label}</th>)}</tr></thead>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  {series.map((s) => <th key={s.key} className="num">{s.label}</th>)}
+                  {extra && <th className="num">{extra.label}</th>}
+                </tr>
+              </thead>
               <tbody>
                 {dates.map((d, i) => ({ d, i })).reverse().map(({ d, i }) => (
-                  <tr key={d + i}><td>{date(d)}</td>{series.map((s) => <td key={s.key} className="num">{money(s.values[i]!, currency)}</td>)}</tr>
+                  <tr key={d + i}>
+                    <td>{date(d)}</td>
+                    {series.map((s) => <td key={s.key} className="num">{money(s.values[i]!, currency)}</td>)}
+                    {extra && <td className="num">{money(extra.values[i]!, currency)}</td>}
+                  </tr>
                 ))}
               </tbody>
             </table>

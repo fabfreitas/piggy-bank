@@ -7,7 +7,7 @@ import {
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { Goal } from '../../shared/goal.ts';
 import { percentOf, percentText } from '../../shared/money.ts';
-import type { Ownership, PiggyIcon, SourceType } from '../../shared/types.ts';
+import type { Objective, Ownership, PiggyIcon, SourceType } from '../../shared/types.ts';
 import { useFormat } from '../lib/app.tsx';
 import { setTheme, useTheme, type Theme } from '../lib/theme.ts';
 
@@ -160,8 +160,13 @@ export function Ticks({ percent, text, label, done = false, over = false }: {
   );
 }
 
-export function CompletedBadge() {
-  return <span className="badge badge--good"><CircleCheck aria-hidden="true" />Concluído</span>;
+/** A reached goal; for one paid in installments, the debt paid off. */
+export function CompletedBadge({ objective }: { objective: Objective }) {
+  return (
+    <span className="badge badge--good">
+      <CircleCheck aria-hidden="true" />{objective === 'installment' ? 'Quitado' : 'Concluído'}
+    </span>
+  );
 }
 
 export const PACES = { 'on-track': 'No ritmo', behind: 'Atrasado' } as const;

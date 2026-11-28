@@ -1,4 +1,5 @@
 // Where a piggy bank's goal stands. Derived from the ledger, never stored.
+import type { Objective } from './types.ts';
 
 /** The window over which recent contributions are measured. */
 export const RECENT_DAYS = 90;
@@ -9,9 +10,15 @@ const DAYS_A_MONTH = 30;
 export type Pace = 'on-track' | 'behind' | 'new';
 
 export interface Goal {
-  /** What counts toward the target: the money inside plus what was spent on the goal. */
+  /**
+   * What counts toward the target. Saving: the money inside plus what was spent on
+   * the goal. Paying in installments: only what has been paid.
+   */
   savedMinor: number;
+  /** Spent on the goal; in installments, everything paid. */
   spentMinor: number;
+  /** What the target still lacks. Zero once completed; null without a target. */
+  remainingMinor: number | null;
   completed: boolean;
   /** Completed because a person said so, even if the target was not reached. */
   markedComplete: boolean;
@@ -19,17 +26,18 @@ export interface Goal {
   /** Null when there is nothing to judge: no target or date, completed, or archived. */
   pace: Pace | null;
   monthlyNeededMinor: number | null;
-  /** Average monthly change in the saved amount over the recent window. */
+  /** Average monthly change in what counts toward the target over the recent window. */
   recentMonthlyMinor: number;
 }
 
 export interface GoalInput {
+  objective: Objective;
   targetMinor: number | null;
   targetDate: string | null;
   active: boolean;
   balanceMinor: number;
   spentMinor: number;
-  /** Change in the saved amount over the last RECENT_DAYS days. */
+  /** Change in what counts toward the target over the last RECENT_DAYS days. */
   recentMinor: number;
   markedComplete: boolean;
   /** The day its history begins: when it was created, or its first movement if dated earlier. */
@@ -51,7 +59,8 @@ export function monthsUntil(today: string, target: string): number {
 }
 
 export function goalStatus(g: GoalInput): Goal {
-  const savedMinor = g.balanceMinor + g.spentMinor;
+  // Money waiting inside an installment piggy bank has paid nothing off yet.
+  const savedMinor = g.objective === 'installment' ? g.spentMinor : g.balanceMinor + g.spentMinor;
   const completed = g.markedComplete || (g.targetMinor !== null && savedMinor >= g.targetMinor);
   const ageDays = Math.round((Date.parse(g.today) - Date.parse(g.startedOn)) / 86_400_000);
   const months = Math.min(Math.max(ageDays / DAYS_A_MONTH, 1), RECENT_DAYS / DAYS_A_MONTH);
@@ -69,8 +78,10 @@ export function goalStatus(g: GoalInput): Goal {
     else pace = recentMonthlyMinor >= monthlyNeededMinor ? 'on-track' : 'behind';
   }
 
+  const remainingMinor = g.targetMinor === null ? null : completed ? 0 : g.targetMinor - savedMinor;
+
   return {
-    savedMinor, spentMinor: g.spentMinor, completed, markedComplete: g.markedComplete,
+    savedMinor, spentMinor: g.spentMinor, remainingMinor, completed, markedComplete: g.markedComplete,
     overdue, pace, monthlyNeededMinor, recentMonthlyMinor,
   };
 }
