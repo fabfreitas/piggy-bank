@@ -171,7 +171,7 @@ test('the demo goals report what they need and what was added lately', () => {
 
 test('pace compares the recent monthly average with what is needed', () => {
   const input: GoalInput = {
-    targetMinor: 120_000, targetDate: '2027-11-15', active: true, balanceMinor: 0, spentMinor: 0, recentMinor: 30_000,
+    objective: 'savings', targetMinor: 120_000, targetDate: '2027-11-15', active: true, balanceMinor: 0, spentMinor: 0, recentMinor: 30_000,
     markedComplete: false, startedOn: '2026-01-01', today: '2026-11-26',
   };
   // 12 months left for 1,200: 100 a month. 300 over three months is exactly that.

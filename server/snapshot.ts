@@ -58,6 +58,8 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
   const members = listMembers(db, spaceId);
   const names = new Map(all(db, 'SELECT id, name FROM users').map((r) => [r.id as string, r.name as string]));
   const rows = all(db, 'SELECT * FROM ledger WHERE space_id = ? ORDER BY seq', spaceId);
+  const piggyRows = all(db, 'SELECT * FROM piggies WHERE space_id = ? ORDER BY created_at', spaceId);
+  const inInstallments = new Set(piggyRows.filter((p) => p.objective === 'installment').map((p) => p.id as string));
 
   // Derive every balance in one pass over the ledger.
   const piggyBalances = new Map<string, number>();
@@ -72,21 +74,26 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
   const recentFrom = addDays(today, -RECENT_DAYS);
   const bump = (map: Map<string, number>, id: string, delta: number) => map.set(id, (map.get(id) ?? 0) + delta);
   for (const r of rows) {
-    /** Money in or out. What is spent on the goal still counts as saved. */
-    const move = (id: string, delta: number, saved = delta) => {
+    /**
+     * Money in or out. `saved` is what it does to progress toward the target: what is
+     * spent on the goal still counts as saved. In installments only payments move it.
+     */
+    const move = (id: string, delta: number, saved = delta, paid = 0) => {
       bump(piggyBalances, id, delta);
       if (!firstMovement.has(id) || r.effective_date < firstMovement.get(id)!) firstMovement.set(id, r.effective_date);
-      if (r.effective_date >= recentFrom) bump(recent, id, saved);
+      if (r.effective_date >= recentFrom) bump(recent, id, inInstallments.has(id) ? paid : saved);
       // The monthly plan counts money added and taken back, not money paid out.
       if (r.effective_date.startsWith(month) && ['piggy.allocate', 'piggy.withdraw', 'piggy.transfer'].includes(r.kind)) {
         bump(addedThisMonth, id, delta);
       }
     };
     if (r.kind === 'piggy.allocate') move(r.piggy_id, r.amount_minor);
-    if (r.kind === 'piggy.withdraw' || r.kind === 'piggy.draw') move(r.piggy_id, -r.amount_minor);
-    if (r.kind === 'piggy.spend') {
-      move(r.piggy_id, -r.amount_minor, 0);
-      bump(spent, r.piggy_id, r.amount_minor);
+    if (r.kind === 'piggy.withdraw') move(r.piggy_id, -r.amount_minor);
+    if (r.kind === 'piggy.spend' || r.kind === 'piggy.draw') {
+      const toSaveAgain = r.kind === 'piggy.draw';
+      move(r.piggy_id, -r.amount_minor, toSaveAgain ? -r.amount_minor : 0, r.amount_minor);
+      // Every spend is an installment paid, those once marked to be saved again included.
+      if (!toSaveAgain || inInstallments.has(r.piggy_id)) bump(spent, r.piggy_id, r.amount_minor);
     }
     if (r.kind === 'piggy.transfer') {
       move(r.piggy_id, -r.amount_minor);
@@ -103,7 +110,6 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
     }
   }
 
-  const piggyRows = all(db, 'SELECT * FROM piggies WHERE space_id = ? ORDER BY created_at', spaceId);
   const piggyNames = new Map<string, string>();
   const piggies: Piggy[] = [];
   for (const p of piggyRows) {
@@ -113,6 +119,7 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
     const createdOn = localDate(new Date(p.created_at));
     const movedOn = firstMovement.get(p.id) ?? createdOn;
     const goal = goalStatus({
+      objective: p.objective,
       targetMinor: p.target_minor,
       targetDate: p.target_date,
       active: p.status === 'active',
@@ -133,6 +140,7 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
       ownership: p.ownership,
       ownerId: p.owner_id,
       ownerName: names.get(p.owner_id) ?? '',
+      objective: p.objective,
       targetMinor: p.target_minor,
       targetDate: p.target_date,
       status: p.status,
@@ -145,7 +153,9 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
       plan: planState({
         monthlyMinor: p.monthly_plan_minor,
         addedMinor: addedThisMonth.get(p.id) ?? 0,
-        remainingMinor: p.target_minor === null ? null : Math.max(p.target_minor - goal.savedMinor, 0),
+        // What is still to be put in. In installments, the money already inside is there to pay with.
+        remainingMinor: goal.remainingMinor === null ? null
+          : Math.max(goal.remainingMinor - (inInstallments.has(p.id) ? (piggyBalances.get(p.id) ?? 0) : 0), 0),
         open: p.status === 'active' && !goal.completed,
       }),
     });
@@ -283,16 +293,20 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
   for (const p of piggies) {
     if (p.status !== 'active' || p.targetMinor === null) continue;
     const href = `/piggy-banks/${p.id}`;
-    const toGo = money(p.targetMinor - p.goal.savedMinor);
+    const paying = p.objective === 'installment';
+    const toGo = `${paying ? 'Falta pagar' : 'Faltam'} ${money(p.goal.remainingMinor!)}.`;
     if (p.goal.completed) {
-      // Once the money has been spent there is nothing left to point out.
-      if (p.goal.spentMinor === 0 && p.balanceMinor >= p.targetMinor) {
+      if (paying && p.balanceMinor > 0) {
+        // Paid off, with money still inside that has nothing left to wait for.
+        notices.push({ id: `done-${p.id}`, tone: 'good', title: `${p.name} foi quitado`, detail: `Ainda há ${money(p.balanceMinor)} no cofrinho.`, href });
+      } else if (!paying && p.goal.spentMinor === 0 && p.balanceMinor >= p.targetMinor) {
+        // Once the money has been spent there is nothing left to point out.
         notices.push({ id: `done-${p.id}`, tone: 'good', title: `${p.name} atingiu a meta`, detail: `${money(p.balanceMinor)} alocado.`, href });
       }
     } else if (p.goal.overdue) {
-      notices.push({ id: `late-${p.id}`, tone: 'warning', title: `${p.name} passou da data da meta`, detail: `Faltam ${toGo}.`, href });
+      notices.push({ id: `late-${p.id}`, tone: 'warning', title: `${p.name} passou da data da meta`, detail: toGo, href });
     } else if (p.targetDate && p.targetDate <= addDays(today, 60)) {
-      notices.push({ id: `soon-${p.id}`, tone: 'warning', title: `${p.name} vence em até 60 dias`, detail: `Faltam ${toGo}.`, href });
+      notices.push({ id: `soon-${p.id}`, tone: 'warning', title: `${p.name} vence em até 60 dias`, detail: toGo, href });
     }
   }
   const staleBefore = addDays(today, -readSettings(db).staleSourceDays);

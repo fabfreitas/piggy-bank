@@ -57,7 +57,12 @@ function PiggyTable({ piggies }: { piggies: Piggy[] }) {
                 <Glyph icon={PIGGY_GLYPHS[p.icon]} size="sm" />
                 <div>
                   <Link to={`/piggy-banks/${p.id}`} className="quiet-link">{p.name}</Link>
-                  <small>{CATEGORIES[p.category]}{p.goal.completed && ' · Concluído'}{p.status === 'archived' && ' · Arquivado'}</small>
+                  <small>
+                    {CATEGORIES[p.category]}
+                    {p.objective === 'installment' && ' · Parcelamento'}
+                    {p.goal.completed && (p.objective === 'installment' ? ' · Quitado' : ' · Concluído')}
+                    {p.status === 'archived' && ' · Arquivado'}
+                  </small>
                   <OwnershipBadge ownership={p.ownership} />
                 </div>
               </td>
@@ -68,7 +73,11 @@ function PiggyTable({ piggies }: { piggies: Piggy[] }) {
                       <Progress value={p.goal.savedMinor} target={p.targetMinor} label={`Progresso de ${p.name}`} />
                       <span>{percentText(p.goal.savedMinor, p.targetMinor)}</span>
                     </div>
-                    <span className="muted small">de {money(p.targetMinor)}</span>
+                    <span className="muted small">
+                      {p.objective === 'installment' && !p.goal.completed
+                        ? `falta pagar ${money(p.goal.remainingMinor!)} de ${money(p.targetMinor)}`
+                        : `de ${money(p.targetMinor)}`}
+                    </span>
                   </div>
                 ) : <span className="muted">Sem meta</span>}
               </td>

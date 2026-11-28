@@ -1,10 +1,10 @@
 import {
-  Archive, ArchiveRestore, ArrowLeft, ArrowLeftRight, Copy, Minus, PenLine, Plus, RotateCcw, ShoppingBag, Users,
+  Archive, ArchiveRestore, ArrowLeft, ArrowLeftRight, Banknote, Copy, Minus, PenLine, Plus, RotateCcw, ShoppingBag, Users,
 } from 'lucide-react';
-import { balanceHistory } from '../../shared/history.ts';
+import { balanceHistory, paidHistory } from '../../shared/history.ts';
 import { percentText } from '../../shared/money.ts';
 import { ACCESS_LEVELS, atLeast } from '../../shared/permissions.ts';
-import { CATEGORIES, PRIORITIES } from '../../shared/types.ts';
+import { CATEGORIES, OBJECTIVES, PRIORITIES } from '../../shared/types.ts';
 import { ActionButton } from '../components/actions.tsx';
 import { Activity } from '../components/cards.tsx';
 import { StepChart } from '../components/charts.tsx';
@@ -41,19 +41,31 @@ export function PiggyDetail({ id }: { id: string }) {
   const spend = contribute && piggy.balanceMinor > 0;
   const duplicate = snap.me.permissions.includes('createPersonal') || snap.me.permissions.includes('createShared');
   const { goal, plan } = piggy;
-  const remaining = piggy.targetMinor === null ? null : Math.max(piggy.targetMinor - goal.savedMinor, 0);
+  const paying = piggy.objective === 'installment';
+  const remaining = goal.remainingMinor;
+
+  // What had been paid by each day, from the first entry up to today.
+  const payments = [...new Map<string, number>([
+    [entries.map((e) => e.effectiveDate).sort()[0] ?? today, 0],
+    ...paidHistory(id, entries),
+  ])];
+  const [lastDay, paidSoFar] = payments[payments.length - 1]!;
+  if (lastDay < today) payments.push([today, paidSoFar]);
+  // A debt marked as paid off owes nothing from that day on, even below the target.
+  const settledOn = goal.markedComplete ? entries.find((e) => e.kind === 'piggy.completed')?.effectiveDate : undefined;
   const run = (type: string, done: string) => command(type, { piggyId: id }, done).catch((e) => toast(e.message));
 
   const facts: [string, string][] = [
+    ['Objetivo', OBJECTIVES[piggy.objective]],
     ['Categoria', CATEGORIES[piggy.category]],
     ['Prioridade', PRIORITIES[piggy.priority]],
-    ['Situação', !active ? 'Arquivado' : goal.completed ? 'Concluído' : 'Ativo'],
+    ['Situação', !active ? 'Arquivado' : !goal.completed ? 'Ativo' : paying ? 'Quitado' : 'Concluído'],
     ['Criado em', date(piggy.createdAt)],
     ['Criado por', piggy.ownerName],
     ['Data da meta', piggy.targetDate ? date(piggy.targetDate) : 'Sem data'],
     ['Contribuição mensal', plan.monthlyMinor === null ? 'Não definida' : money(plan.monthlyMinor)],
   ];
-  if (goal.spentMinor > 0) facts.push(['Gasto nesta meta', money(goal.spentMinor)]);
+  if (goal.spentMinor > 0) facts.push([paying ? 'Total pago' : 'Gasto nesta meta', money(goal.spentMinor)]);
 
   return (
     <>
@@ -62,7 +74,11 @@ export function PiggyDetail({ id }: { id: string }) {
         {contribute && (
           <>
             <ActionButton action={{ type: 'allocate', piggyId: id }} primary><Plus aria-hidden="true" />Adicionar</ActionButton>
-            {spend && <ActionButton action={{ type: 'spend', piggyId: id }}><ShoppingBag aria-hidden="true" />Gastar</ActionButton>}
+            {spend && (
+              <ActionButton action={{ type: 'spend', piggyId: id }}>
+                {paying ? <><Banknote aria-hidden="true" />Pagar parcela</> : <><ShoppingBag aria-hidden="true" />Gastar</>}
+              </ActionButton>
+            )}
             <ActionButton action={{ type: 'withdraw', piggyId: id }}><Minus aria-hidden="true" />Retirar</ActionButton>
             <ActionButton action={{ type: 'transfer', fromId: id }}><ArrowLeftRight aria-hidden="true" />Transferir</ActionButton>
           </>
@@ -74,30 +90,56 @@ export function PiggyDetail({ id }: { id: string }) {
           <div className="hero-card__top">
             <Glyph icon={PIGGY_GLYPHS[piggy.icon]} size="lg" />
             <div className="pace-row">
-              {goal.completed && <CompletedBadge />}
+              {goal.completed && <CompletedBadge objective={piggy.objective} />}
               <PaceBadge goal={goal} />
               <OwnershipBadge ownership={piggy.ownership} />
             </div>
           </div>
           <p className="hero-card__amount">{money(piggy.balanceMinor)}</p>
-          {goal.spentMinor > 0 && <p className="muted">{money(goal.spentMinor)} gasto nesta meta</p>}
-          {piggy.targetMinor !== null ? (
+          {paying && piggy.targetMinor !== null ? (
             <>
-              <Progress value={goal.savedMinor} target={piggy.targetMinor} label={`Progresso de ${piggy.name}`} />
-              <p><strong>{percentText(goal.savedMinor, piggy.targetMinor)}</strong> de {money(piggy.targetMinor)}</p>
+              <p className="muted">no cofrinho</p>
+              <dl className="owed">
+                <dt>Falta pagar</dt>
+                <dd>{money(remaining!)}</dd>
+              </dl>
+              <Progress value={goal.savedMinor} target={piggy.targetMinor} label={`Pagamento de ${piggy.name}`} />
+              <p><strong>{percentText(goal.savedMinor, piggy.targetMinor)}</strong> pago: {money(goal.savedMinor)} de {money(piggy.targetMinor)}</p>
+              {goal.completed ? (
+                <p className="muted">
+                  Dívida quitada.{piggy.balanceMinor > 0 && ` Ainda há ${money(piggy.balanceMinor)} no cofrinho.`}
+                </p>
+              ) : (
+                <p className="muted">
+                  {goal.overdue && 'A data da meta já passou. '}
+                  {goal.monthlyNeededMinor !== null && `Para quitar no prazo são ${money(goal.monthlyNeededMinor)} por mês. `}
+                  {goal.pace && goal.pace !== 'new' && `Média recente paga: ${money(goal.recentMonthlyMinor)} por mês. `}
+                  {contribute && piggy.balanceMinor === 0 && 'Adicione dinheiro para registrar o próximo pagamento.'}
+                </p>
+              )}
             </>
-          ) : !goal.completed && <p className="muted">Sem meta definida.</p>}
-          {goal.completed ? (
-            <p className="muted">
-              Meta concluída.{piggy.balanceMinor > 0 && goal.spentMinor > 0 && ` Ainda há ${money(piggy.balanceMinor)} no cofrinho.`}
-            </p>
-          ) : remaining !== null && (
-            <p className="muted">
-              Faltam {money(remaining)}.
-              {goal.overdue && ' A data da meta já passou.'}
-              {goal.monthlyNeededMinor !== null && ` Para chegar no prazo são ${money(goal.monthlyNeededMinor)} por mês.`}
-              {goal.pace && goal.pace !== 'new' && ` Média recente: ${money(goal.recentMonthlyMinor)} por mês.`}
-            </p>
+          ) : (
+            <>
+              {goal.spentMinor > 0 && <p className="muted">{money(goal.spentMinor)} gasto nesta meta</p>}
+              {piggy.targetMinor !== null ? (
+                <>
+                  <Progress value={goal.savedMinor} target={piggy.targetMinor} label={`Progresso de ${piggy.name}`} />
+                  <p><strong>{percentText(goal.savedMinor, piggy.targetMinor)}</strong> de {money(piggy.targetMinor)}</p>
+                </>
+              ) : !goal.completed && <p className="muted">Sem meta definida.</p>}
+              {goal.completed ? (
+                <p className="muted">
+                  Meta concluída.{piggy.balanceMinor > 0 && goal.spentMinor > 0 && ` Ainda há ${money(piggy.balanceMinor)} no cofrinho.`}
+                </p>
+              ) : remaining !== null && (
+                <p className="muted">
+                  Faltam {money(remaining)}.
+                  {goal.overdue && ' A data da meta já passou.'}
+                  {goal.monthlyNeededMinor !== null && ` Para chegar no prazo são ${money(goal.monthlyNeededMinor)} por mês.`}
+                  {goal.pace && goal.pace !== 'new' && ` Média recente: ${money(goal.recentMonthlyMinor)} por mês.`}
+                </p>
+              )}
+            </>
           )}
           {plan.dueMinor > 0 && (
             <p>
@@ -125,12 +167,24 @@ export function PiggyDetail({ id }: { id: string }) {
           )}
         </section>
 
-        <Panel title="Saldo ao longo do tempo" className="span-7">
-          {history.length ? (
-            <StepChart label={`Saldo de ${piggy.name} ao longo do tempo`} dates={history.map(([d]) => d)}
-              series={[{ key: 'balance', label: 'Alocado', tone: 'allocated', values: history.map(([, v]) => v) }]} />
-          ) : <p className="muted">Nenhum dinheiro foi adicionado ainda.</p>}
-        </Panel>
+        {paying && piggy.targetMinor !== null ? (
+          <Panel title="Progresso do pagamento" className="span-7">
+            <StepChart label={`Pagamento de ${piggy.name} até a meta`} dates={payments.map(([d]) => d)}
+              series={[{ key: 'paid', label: 'Pago', tone: 'allocated', values: payments.map(([, v]) => v) }]}
+              target={{ label: 'Meta', value: piggy.targetMinor }}
+              extra={{
+                label: 'Falta pagar',
+                values: payments.map(([d, v]) => (settledOn && d >= settledOn ? 0 : Math.max(piggy.targetMinor! - v, 0))),
+              }} />
+          </Panel>
+        ) : (
+          <Panel title="Saldo ao longo do tempo" className="span-7">
+            {history.length ? (
+              <StepChart label={`Saldo de ${piggy.name} ao longo do tempo`} dates={history.map(([d]) => d)}
+                series={[{ key: 'balance', label: 'Alocado', tone: 'allocated', values: history.map(([, v]) => v) }]} />
+            ) : <p className="muted">Nenhum dinheiro foi adicionado ainda.</p>}
+          </Panel>
+        )}
       </div>
 
       <div className="columns">

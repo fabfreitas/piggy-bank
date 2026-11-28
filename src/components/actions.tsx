@@ -3,10 +3,10 @@ import { ArrowLeftRight, Landmark, PiggyBank, Plus } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { nextCycle } from '../../shared/duplicate.ts';
 import { withdrawableOn } from '../../shared/history.ts';
-import { CURRENCIES, parseAmount, toInputString, type Currency } from '../../shared/money.ts';
+import { CURRENCIES, parseAmount, sum, toInputString, type Currency } from '../../shared/money.ts';
 import { ACCESS_LEVELS, atLeast, MONEY_MOVES, whyNotPersonal } from '../../shared/permissions.ts';
 import {
-  CATEGORIES, ICON_LABELS, PIGGY_ICONS, PRIORITIES, SOURCE_ALREADY_UPDATED, SOURCE_TYPES,
+  CATEGORIES, ICON_LABELS, OBJECTIVES, PIGGY_ICONS, PRIORITIES, SOURCE_ALREADY_UPDATED, SOURCE_TYPES,
   type AccessLevel, type LedgerEntry, type Member, type Piggy, type Source,
 } from '../../shared/types.ts';
 import { useApp, useFormat, type Action } from '../lib/app.tsx';
@@ -248,7 +248,8 @@ function MoveDialog({ close, mode, piggyId }: Close & { mode: 'allocate' | 'with
         {adding && <Shortfall amount={amount} />}
         {!adding && (
           <p className="muted small">
-            O dinheiro volta para o saldo disponível. Se ele já foi pago a alguém, use Gastar no cofrinho.
+            O dinheiro volta para o saldo disponível. Se ele já foi pago a alguém, use{' '}
+            {piggy?.objective === 'installment' ? 'Pagar parcela' : 'Gastar'} no cofrinho.
           </p>
         )}
         <Input name="note" label="Observação (opcional)" maxLength={300} />
@@ -264,9 +265,15 @@ function SpendDialog({ close, piggy }: Close & { piggy: Piggy }) {
   const { currency, kind } = snap.space;
   const { availableMinor } = snap.summary;
   const choices = snap.sources.filter((s) => s.status === 'active' && s.canManage && s.currency === currency);
+  const paying = piggy.objective === 'installment';
+  const owed = piggy.goal.remainingMinor ?? 0;
+  // An installment starts at the monthly amount, when there is one that can be paid.
+  const monthly = piggy.plan.monthlyMinor;
+  const usual = monthly !== null && monthly <= piggy.balanceMinor && monthly <= owed ? monthly : null;
+  const start = paying ? usual : piggy.balanceMinor;
   const form = useForm({
-    sourceId: '', amount: toInputString(piggy.balanceMinor, currency), effectiveDate: snap.me.today, note: '',
-    refill: piggy.category === 'emergency', completeGoal: false,
+    sourceId: '', amount: start === null ? '' : toInputString(start, currency), effectiveDate: snap.me.today, note: '',
+    refill: !paying && piggy.category === 'emergency', completeGoal: false,
   });
   const source = choices.find((s) => s.id === form.values.sourceId);
   const updated = form.values.sourceId === SOURCE_ALREADY_UPDATED;
@@ -285,18 +292,19 @@ function SpendDialog({ close, piggy }: Close & { piggy: Piggy }) {
       : kind === 'household' && piggy.ownership === 'personal' && source?.visibility === 'shared'
         ? 'Quem vê esta fonte verá a redução, sem o nome do cofrinho nem o motivo.' : undefined;
   return (
-    <Dialog title={`Gastar de ${piggy.name}`} onClose={close}>
+    <Dialog title={paying ? `Pagar parcela de ${piggy.name}` : `Gastar de ${piggy.name}`} onClose={close}>
       <p className="muted">
-        Para dinheiro que já saiu das suas contas. O cofrinho e a fonte que pagou diminuem juntos, então o saldo
-        disponível não muda.
+        {paying ? 'Para uma parcela' : 'Para dinheiro'} que já saiu das suas contas. O cofrinho e a fonte que pagou
+        diminuem juntos, então o saldo disponível não muda{paying && ', e o que falta pagar diminui'}.
       </p>
-      <Form form={form} submit="Registrar gasto" onCancel={close} disabled={left < 0 || beyond || (!source && !updated)}
+      <Form form={form} submit={paying ? 'Registrar pagamento' : 'Registrar gasto'} onCancel={close}
+        disabled={left < 0 || beyond || (!source && !updated)}
         onSubmit={form.submit(async (v) => {
           await command('piggy.spend', { piggyId: piggy.id, ...v, completeGoal: !v.refill && v.completeGoal },
-            `Gasto registrado em ${piggy.name}`, form.opId);
+            `${paying ? 'Pagamento' : 'Gasto'} registrado em ${piggy.name}`, form.opId);
           close();
         })}>
-        <AmountInput name="amount" label="Valor gasto" currency={currency} data-autofocus />
+        <AmountInput name="amount" label={paying ? 'Valor pago' : 'Valor gasto'} currency={currency} data-autofocus />
         <Select name="sourceId" label="De que fonte saiu o dinheiro?" hint={hint}>
           <option value="">Escolha uma fonte</option>
           {choices.map((s) => <option key={s.id} value={s.id}>{s.name} ({money(s.balanceMinor)})</option>)}
@@ -311,6 +319,7 @@ function SpendDialog({ close, piggy }: Close & { piggy: Piggy }) {
         )}
         <Figures rows={[
           [`${piggy.name}, depois`, money(left), left < 0],
+          ...(paying ? [['Falta pagar, depois', money(Math.max(owed - amount, 0))]] satisfies FigureRow[] : []),
           ...(source ? [
             [`${source.name}, depois`, money(source.balanceMinor - amount), beyond],
             ['Disponível, sem mudança', money(availableMinor), availableMinor < 0],
@@ -319,10 +328,15 @@ function SpendDialog({ close, piggy }: Close & { piggy: Piggy }) {
             ['Disponível depois', money(availableMinor + amount), availableMinor + amount < 0],
           ] satisfies FigureRow[] : []),
         ]} />
-        <Input name="note" label="Em que foi gasto?" maxLength={300} />
+        {paying && !piggy.goal.completed && amount > owed && (
+          <Alert tone="info">{money(amount - owed)} acima do que falta. A dívida fica quitada.</Alert>
+        )}
+        <Input name="note" label={paying ? 'Descrição do pagamento' : 'Em que foi gasto?'} maxLength={300} />
         <Input name="effectiveDate" label="Data do pagamento" type="date" min={earliest} max={snap.me.today} />
-        <Check name="refill">Vou precisar juntar este valor de novo, então o progresso diminui</Check>
-        {!form.values.refill && !piggy.goal.completed && <Check name="completeGoal">Isto conclui a meta</Check>}
+        {!paying && <Check name="refill">Vou precisar juntar este valor de novo, então o progresso diminui</Check>}
+        {!form.values.refill && !piggy.goal.completed && (
+          <Check name="completeGoal">{paying ? 'Este pagamento quita a dívida' : 'Isto conclui a meta'}</Check>
+        )}
       </Form>
     </Dialog>
   );
@@ -396,6 +410,7 @@ function EditEntryDialog({ close, entry }: Close & { entry: LedgerEntry }) {
   const { date } = useFormat();
   const source = usePaidFrom(entry);
   const spend = entry.kind === 'piggy.spend' || entry.kind === 'piggy.draw';
+  const paying = spend && snap.piggies.find((p) => p.id === entry.piggyId)?.objective === 'installment';
   const form = useForm({
     amount: toInputString(entry.amountMinor!, entry.currency), effectiveDate: entry.effectiveDate, note: entry.note,
     refill: entry.kind === 'piggy.draw',
@@ -412,12 +427,13 @@ function EditEntryDialog({ close, entry }: Close & { entry: LedgerEntry }) {
         {/* A date typed halfway reads as empty. */}
         <Input name="effectiveDate" label="Data" type="date" max={snap.me.today}
           hint={form.values.effectiveDate ? undefined : 'Preencha a data completa para continuar.'} />
-        <Input name="note" label={spend ? 'Em que foi gasto?' : 'Observação (opcional)'} maxLength={300} />
-        {spend && <Check name="refill">Vou precisar juntar este valor de novo, então o progresso diminui</Check>}
+        <Input name="note" maxLength={300}
+          label={paying ? 'Descrição do pagamento' : spend ? 'Em que foi gasto?' : 'Observação (opcional)'} />
+        {spend && !paying && <Check name="refill">Vou precisar juntar este valor de novo, então o progresso diminui</Check>}
         {source && (
           <p className="muted small">
-            O saldo de {source} acompanha a mudança de valor ou data. Se ele foi atualizado depois deste gasto, o
-            saldo atual continua como está.
+            O saldo de {source} acompanha a mudança de valor ou data. Se ele foi atualizado depois deste{' '}
+            {paying ? 'pagamento' : 'gasto'}, o saldo atual continua como está.
           </p>
         )}
         <p className="muted small">
@@ -429,18 +445,20 @@ function EditEntryDialog({ close, entry }: Close & { entry: LedgerEntry }) {
 }
 
 function DeleteEntryDialog({ close, entry }: Close & { entry: LedgerEntry }) {
-  const { command } = useApp();
+  const { snap, command } = useApp();
   const describe = useDescribe();
   const { date } = useFormat();
   const source = usePaidFrom(entry);
   const form = useForm({});
   const piggy = entry.piggyName;
+  const paying = snap.piggies.find((p) => p.id === entry.piggyId)?.objective === 'installment';
+  const spendEffect = `O valor volta para ${piggy}${paying ? ' e deixa de contar como pago' : ''}.`;
   const effect = {
     'piggy.allocate': `O valor sai de ${piggy} e volta ao disponível.`,
     'piggy.withdraw': `O valor volta para ${piggy} e sai do disponível.`,
     'piggy.transfer': `O valor volta de ${entry.counterPiggyName} para ${piggy}.`,
-    'piggy.spend': `O valor volta para ${piggy}.`,
-    'piggy.draw': `O valor volta para ${piggy}.`,
+    'piggy.spend': spendEffect,
+    'piggy.draw': spendEffect,
   }[entry.kind as string];
   return (
     <Dialog title="Apagar lançamento" onClose={close}>
@@ -526,6 +544,7 @@ function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
   const form = useForm({
     name: next?.name ?? piggy?.name ?? '', description: base?.description ?? '', icon: base?.icon ?? 'piggy-bank',
     category: base?.category ?? 'general', priority: base?.priority ?? 'medium', ownership: initialOwnership,
+    objective: base?.objective ?? 'savings',
     target: amountText(base?.targetMinor), targetDate: (next ? next.targetDate : piggy?.targetDate) ?? '',
     monthlyPlan: amountText(base?.plan.monthlyMinor), initialAmount: '',
     access: copyOf?.ownership === 'shared'
@@ -541,6 +560,7 @@ function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
     movedByOthers: snap.ledger.some((e) => MONEY_MOVES.includes(e.kind) && e.actorId !== piggy.ownerId
       && (e.piggyId === piggy.id || e.counterPiggyId === piggy.id)),
   }) : null;
+  const paying = form.values.objective === 'installment';
   const becomingPersonal = piggy?.ownership === 'shared' && form.values.ownership === 'personal';
   const ownershipOptions = [
     (can('createPersonal') || piggy?.ownership === 'personal') && ['personal', 'Pessoal: só você'],
@@ -587,10 +607,17 @@ function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
           <Select name="category" label="Categoria">{options(CATEGORIES)}</Select>
           <Select name="priority" label="Prioridade">{options(PRIORITIES)}</Select>
         </div>
+        <Select name="objective" label="Objetivo" hint={paying
+          ? 'A meta é o total a quitar. Cada pagamento feito pelo cofrinho diminui o que falta.' : undefined}>
+          {options(OBJECTIVES)}
+        </Select>
         <div className="form__row">
-          <AmountInput name="target" label="Meta (opcional)" currency={currency} />
+          <AmountInput name="target" label={paying ? 'Meta: total a quitar' : 'Meta (opcional)'} currency={currency} />
           <Input name="targetDate" label="Data da meta (opcional)" type="date" />
         </div>
+        {piggy && form.values.objective !== piggy.objective && (
+          <ObjectiveChange piggy={piggy} target={form.values.target ? amountOrNull(form.values.target, currency) : null} />
+        )}
         <AmountInput name="monthlyPlan" label="Contribuição mensal (opcional)" currency={currency}
           hint="Entra no plano do mês, com lembrete. Nada é movido automaticamente." />
         {kind === 'household' && (
@@ -621,6 +648,36 @@ function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
         )}
       </Form>
     </Dialog>
+  );
+}
+
+/** What changing a piggy bank's objective does to its progress, before it is saved. */
+function ObjectiveChange({ piggy, target }: { piggy: Piggy; target: number | null }) {
+  const { snap } = useApp();
+  const { money } = useFormat();
+  const unmark = piggy.goal.markedComplete;
+  if (piggy.objective === 'installment') {
+    return (
+      <div ref={reveal}>
+        <Alert tone="info">
+          O progresso volta a contar o dinheiro no cofrinho mais o que foi gasto. Gastos marcados antes como “a repor”
+          deixam de contar.{unmark && ' A marca de quitado é retirada.'}
+        </Alert>
+      </div>
+    );
+  }
+  const spends = snap.ledger.filter((e) => e.piggyId === piggy.id && (e.kind === 'piggy.spend' || e.kind === 'piggy.draw'));
+  const paid = sum(spends.map((e) => e.amountMinor!));
+  return (
+    <div ref={reveal}>
+      <Alert tone="info">
+        {spends.length === 0 ? 'Nada conta como pago ainda: o dinheiro no cofrinho só conta quando for pago.'
+          : `Já contam como pagos ${money(paid)}, de ${spends.length === 1 ? '1 gasto registrado' : `${spends.length} gastos registrados`}.`}
+        {target !== null && target > 0 && (paid >= target
+          ? ' Com essa meta, a dívida já fica quitada.' : ` Falta pagar ${money(target - paid)}.`)}
+        {unmark && ' A marca de concluído é retirada.'}
+      </Alert>
+    </div>
   );
 }
 

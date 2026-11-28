@@ -155,6 +155,24 @@ local environment files are ignored by `.gitignore`; tests make up their own cre
   age, if shorter) is at least that. Past the date it is "Behind". Piggy banks under 30 days old are not judged.
   The age counts from the creation, or from the first money movement if that is dated earlier.
 
+## Paying in installments
+
+- A piggy bank's objective is **Juntar dinheiro** (the default) or **Pagamento parcelado**, for a debt paid off
+  over time. In the second the target is required: it is the total to pay off.
+- Money added still sits in the piggy bank and leaves the available balance, but it pays nothing off.
+  Progress is only what was spent from the piggy bank, and the screens show what is still owed
+  (**Falta pagar** = target − paid). Removing and transferring money leave it alone.
+- **Pagar parcela** is a spend: it lowers the piggy bank and the source that paid together, so it cannot
+  exceed what the piggy bank holds. It has no "to be saved again" choice.
+- The debt is paid off when payments reach the target, larger payments included, or when someone says a
+  payment settles it (an early payoff discount, say). It can be reopened.
+- The monthly amount needed and the pace are measured on payments. The monthly plan asks only for what is
+  owed beyond the money already inside.
+- Any piggy bank can be converted either way when edited. Becoming installments, every spend it already has
+  counts as paid, those marked to be saved again included. Converting reopens a goal marked completed.
+  The ledger is not rewritten, so converting back restores the earlier reading.
+- Its chart shows the amount paid rising toward the target.
+
 ## Monthly plan
 
 - A piggy bank may have a monthly amount. What is missing this month is that amount less what was added in

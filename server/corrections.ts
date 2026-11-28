@@ -156,20 +156,27 @@ function record(ctx: Context, row: Row, kind: LedgerKind, changes: string[], sou
   if (source) append(ctx.db, { ...entry, kind: 'source.updated', sourceId: source.id, changes: [SOURCE_ADJUSTED] });
 }
 
-const summary = (row: Row) =>
-  `${formatMoney(row.amount_minor, row.currency)} ${VERBS[row.kind as LedgerKind]} em ${brDate(row.effective_date)}`;
+const summary = (row: Row, paying: boolean) => {
+  const verb = paying && isSpend(row.kind) ? 'pago' : VERBS[row.kind as LedgerKind];
+  return `${formatMoney(row.amount_minor, row.currency)} ${verb} em ${brDate(row.effective_date)}`;
+};
+
+/** Whether the entry is an installment paid: a spend of a piggy bank that pays something off. */
+const isPayment = (row: Row, piggies: Row[]) => isSpend(row.kind) && piggies[0]!.objective === 'installment';
 
 export function editEntry(ctx: Context, p: Payload): void {
   const { row, space, piggies } = openEntry(ctx, p);
   const currency = row.currency as Currency;
   const spend = isSpend(row.kind);
+  const paying = isPayment(row, piggies);
   const amount = input.amount(p, 'amount', 'o valor', currency, { positive: true });
   const date = input.isoDate(p.effectiveDate, 'effectiveDate', 'a data');
   if (date > localDate(ctx.now)) throw invalid('A data não pode estar no futuro.', 'effectiveDate');
   const note = spend
-    ? input.text(p, 'note', 'em que o dinheiro foi gasto', 300)
+    ? input.text(p, 'note', paying ? 'a descrição do pagamento' : 'em que o dinheiro foi gasto', 300)
     : input.optionalText(p, 'note', 'a observação', 300);
-  const refill = spend && p.refill !== undefined ? input.flag(p, 'refill') : row.kind === 'piggy.draw';
+  // An installment keeps the kind it was recorded with: either way it counts as paid.
+  const refill = spend && !paying && p.refill !== undefined ? input.flag(p, 'refill') : row.kind === 'piggy.draw';
   const kind: LedgerKind = spend ? (refill ? 'piggy.draw' : 'piggy.spend') : row.kind;
 
   const text = (value: string) => (value ? `“${value}”` : 'vazia');
@@ -178,7 +185,7 @@ export function editEntry(ctx: Context, p: Payload): void {
     ['Valor', formatMoney(row.amount_minor, currency), formatMoney(amount, currency)],
     ['Data', brDate(row.effective_date), brDate(date)],
     ['Observação', text(row.note), text(note)],
-    ...(spend ? [['Progresso', progress(row.kind), progress(kind)]] : []),
+    ...(spend && !paying ? [['Progresso', progress(row.kind), progress(kind)]] : []),
   ] as [string, string, string][])
     .filter(([, a, b]) => a !== b)
     .map(([name, a, b]) => `${name}: de ${a} para ${b}`);
@@ -200,7 +207,7 @@ export function editEntry(ctx: Context, p: Payload): void {
       rebalanceSource(ctx.db, source, paid!.seq);
     }
   });
-  record(ctx, row, 'piggy.entry_edited', [`Lançamento: ${summary(row)}`, ...changes], source);
+  record(ctx, row, 'piggy.entry_edited', [`Lançamento: ${summary(row, paying)}`, ...changes], source);
 }
 
 export function deleteEntry(ctx: Context, p: Payload): void {
@@ -215,5 +222,5 @@ export function deleteEntry(ctx: Context, p: Payload): void {
     if (source) rebalanceSource(ctx.db, source, paid!.seq);
   });
   record(ctx, row, 'piggy.entry_deleted',
-    [`Lançamento: ${summary(row)}`, ...(row.note ? [`Observação: “${row.note}”`] : [])], source);
+    [`Lançamento: ${summary(row, isPayment(row, piggies))}`, ...(row.note ? [`Observação: “${row.note}”`] : [])], source);
 }

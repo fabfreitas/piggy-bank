@@ -32,6 +32,20 @@ export function balanceHistory(piggyId: string, entries: readonly Movement[]): [
   return [...days];
 }
 
+/** What had been paid out by the end of each day with a payment, oldest first. */
+export function paidHistory(piggyId: string, entries: readonly Movement[]): [date: string, paidMinor: number][] {
+  const payments = entries
+    .filter((e) => e.piggyId === piggyId && (e.kind === 'piggy.spend' || e.kind === 'piggy.draw'))
+    .sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate) || a.seq - b.seq);
+  const days = new Map<string, number>();
+  let paid = 0;
+  for (const e of payments) {
+    paid += e.amountMinor ?? 0;
+    days.set(e.effectiveDate, paid);
+  }
+  return [...days];
+}
+
 /**
  * The most that can be taken out with a given date: the lowest the piggy bank
  * held at the end of that day or of any later one. More than this would leave it

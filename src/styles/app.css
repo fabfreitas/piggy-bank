@@ -345,6 +345,8 @@ td .badge--warning { margin-left: var(--s-2); }
 .badge--private { color: var(--private); }
 .goal__open-ended { display: flex; align-items: center; min-height: 52px; color: var(--muted); font-size: 14px;
   background: repeating-linear-gradient(90deg, var(--surface) 0 2px, transparent 2px 9px) 0 100% / 100% 8px no-repeat; }
+.goal__owed { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-3); font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.goal__owed strong { margin-left: var(--s-1); color: var(--ink); font-size: 18px; font-weight: 600; }
 .goal__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 32px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .goal__foot { display: flex; flex-direction: column; justify-content: flex-end; min-height: 40px; margin-top: auto; }
 .goal__foot:empty { visibility: hidden; }
@@ -398,6 +400,9 @@ td .badge--warning { margin-left: var(--s-2); }
 .hero-card__top { display: flex; justify-content: space-between; align-items: flex-start; }
 .hero-card__amount, .figure { font: 500 clamp(34px, 2vw + 24px, 48px)/1.05 var(--font); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .hero-card .btn-row { margin-top: auto; }
+.owed { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-3); padding-block: var(--s-2); border-block: 1px solid var(--line); }
+.owed dt { color: var(--muted); }
+.owed dd { margin: 0; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .facts { display: flex; flex-direction: column; }
 .facts > div { display: flex; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) 0; border-top: 1px solid var(--line); }
 .facts dt { color: var(--muted); }
@@ -456,6 +461,7 @@ td .badge--warning { margin-left: var(--s-2); }
 .key--allocated { background: var(--data-allocated); }
 .key--available { background: var(--data-available); }
 .key--sources { background: var(--data-sources); }
+.key--target { height: 0; border-top: 2px dashed var(--data-sources); border-radius: 0; }
 
 .chart { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 .chart__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3); }
@@ -469,6 +475,7 @@ td .badge--warning { margin-left: var(--s-2); }
 .chart__line--allocated { stroke: var(--data-allocated); }
 .chart__line--sources { stroke: var(--data-sources); }
 .chart__cursor { stroke: var(--line-strong); }
+.chart__target { stroke: var(--data-sources); stroke-width: 2; stroke-dasharray: 6 5; }
 .chart__dot { stroke: var(--solid); stroke-width: 2; }
 .chart__dot--allocated { fill: var(--data-allocated); }
 .chart__dot--sources { fill: var(--data-sources); }
