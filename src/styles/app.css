@@ -40,6 +40,7 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 .space-select option { background: var(--solid); color: var(--ink); }
 .topbar :focus-visible, .overview__filter :focus-visible, .rounds :focus-visible, .week__head :focus-visible,
+.week__days :focus-visible,
 .page-head :focus-visible, .back:focus-visible { outline-color: var(--on-glass); }
 
 .popover { position: relative; }
@@ -224,23 +225,30 @@ td .badge--warning { margin-left: var(--s-2); }
 .week { display: flex; flex-direction: column; gap: var(--s-3); }
 .week__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding-left: var(--s-3); color: var(--on-glass); font-size: 19px; font-weight: 500; }
 .week__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); color: var(--on-glass); text-align: center; }
-.week__days li { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); font-size: 13px; }
+.week__days li { display: flex; justify-content: center; font-size: 13px; }
+.week__days button { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); width: 100%; max-width: 46px;
+  padding: var(--s-2) 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.week__days button:hover { background: var(--glass); }
+.week__days button[aria-pressed='true'] { background: var(--pill); color: var(--on-pill); }
 .week__days time { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .week__days [aria-current='date'] time { background: #c9252f; color: #fff; }
 
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 32px; }
 .card-head h2 { font-size: 16px; }
-.card-head__open { display: grid; place-items: center; width: 32px; height: 32px; margin-right: -6px; border-radius: 50%; color: var(--ink); }
+.card-head__open { display: grid; place-items: center; width: 32px; height: 32px; margin-right: -6px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--ink); cursor: pointer; }
 .card-head__open:hover { background: var(--surface); }
 .card-head__open svg { width: 18px; height: 18px; }
 .big { font-size: 30px; font-weight: 500; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 .recent { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) var(--s-4) var(--s-2); border-radius: 22px; }
-.recent li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: 50px; }
-.recent li > div { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
-.recent li a, .recent li div > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
-.recent small { color: var(--muted); }
-.recent strong { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.recent > .empty { gap: var(--s-1); padding: var(--s-2) 0 var(--s-3); }
+.recent > .activity { padding-bottom: var(--s-1); }
+.recent__list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: 50px; }
+.recent__list li > div { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.recent__list li a, .recent__list li div > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.recent__list small { color: var(--muted); }
+.recent__list strong { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .recent__icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--solid); box-shadow: 0 4px 12px -6px rgb(4 40 54 / .45); }
 .recent__icon svg { width: 17px; height: 17px; }
 
@@ -565,14 +573,15 @@ td .badge--warning { margin-left: var(--s-2); }
   .overview__notices:empty { display: none; }
   .overview__side .week { background: var(--glass-hover); }
   .dock { display: none; }
-  .bottombar { position: fixed; inset: auto var(--s-3) calc(var(--s-2) + env(safe-area-inset-bottom)); z-index: 10; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center;
+  .bottombar { position: fixed; inset: auto var(--s-3) calc(var(--s-2) + env(safe-area-inset-bottom)); z-index: 10; display: flex; align-items: center;
     padding: 6px; background: var(--card); backdrop-filter: var(--frost); border: 1px solid var(--card-edge); border-radius: 999px; box-shadow: var(--shadow-float); }
-  .bottombar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px;
+  /* The links share what the add button leaves, so the longest label has room. */
+  .bottombar a { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px;
     border-radius: 999px; color: var(--muted); font-size: 12.5px; font-weight: 600; white-space: nowrap; text-decoration: none; }
   .bottombar a[aria-current='page'] { color: var(--on-pill); }
   .bottombar .nav-pill { box-shadow: 0 0 0 1px var(--line); }
   .bottombar svg { width: 21px; height: 21px; }
-  .bottombar__add { justify-self: center; display: grid; place-items: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+  .bottombar__add { flex: none; margin-inline: 2px; display: grid; place-items: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
   .bottombar__add svg { width: 26px; height: 26px; }
   .toast { left: var(--s-4); right: var(--s-4); bottom: calc(92px + env(safe-area-inset-bottom)); }
   .toast p { text-align: center; }
@@ -657,11 +666,17 @@ td .badge--warning { margin-left: var(--s-2); }
   .card-head__open { width: var(--control); height: var(--control); }
 }
 
+@media (max-width: 389px) {
+  /* a round highlight narrows where the longest label sits and would cut its ends */
+  .bottombar .nav-pill { border-radius: 18px; }
+}
+
 @media (max-width: 359px) {
   /* the account is also under "Mais", which leaves room for the space name */
   .topbar__end .popover:has(> .profile) { display: none; }
   .content { padding-inline: var(--s-3); }
   .money__sources { grid-template-columns: minmax(0, 1fr); }
   .access__row { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
-  .bottombar a { font-size: 11.5px; }
+  .bottombar { inset-inline: 6px; padding-inline: 4px; }
+  .bottombar a { font-size: 11px; }
 }
