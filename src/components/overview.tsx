@@ -1,9 +1,9 @@
 // The pieces of the overview around the goals: the week and what moved in it,
 // where the money is kept, three small charts and the search bar at the foot.
 import {
-  ArrowUpRight, CalendarCheck, Landmark, PiggyBank, Plus, Search, Wallet, type LucideIcon,
+  ArrowUpRight, CalendarCheck, Landmark, PiggyBank, Plus, Search, Wallet, X, type LucideIcon,
 } from 'lucide-react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { monthName } from '../../shared/date.ts';
 import { percentOf, percentText, sum } from '../../shared/money.ts';
 import { CATEGORIES, SOURCE_TYPES, type Category, type LedgerKind, type Source } from '../../shared/types.ts';
@@ -11,7 +11,7 @@ import { useApp, useFormat } from '../lib/app.tsx';
 import { useMask } from '../lib/privacy.ts';
 import { Link, navigate } from '../lib/router.tsx';
 import { ActionButton, useQuickActions } from './actions.tsx';
-import { useDescribe } from './cards.tsx';
+import { Activity, useDescribe } from './cards.tsx';
 import { Empty, Glyph, PIGGY_GLYPHS, SOURCE_GLYPHS, Ticks } from './ui.tsx';
 
 /** A card's title, with the way to the screen that holds the rest. */
@@ -30,15 +30,20 @@ const daysFrom = (iso: string, offset: number) => {
   day.setUTCDate(day.getUTCDate() + offset);
   return day.toISOString().slice(0, 10);
 };
-const weekday = (iso: string) =>
-  new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'UTC' }).format(utc(iso)).replace('.', '');
+const written = (iso: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('pt-BR', { ...options, timeZone: 'UTC' }).format(utc(iso));
+const weekday = (iso: string) => written(iso, { weekday: 'short' }).replace('.', '');
+const dayAndMonth = (iso: string) => written(iso, { day: 'numeric', month: 'long' });
 
 const MONEY_KINDS: LedgerKind[] = [
   'global.set', 'piggy.allocate', 'piggy.withdraw', 'piggy.transfer', 'piggy.spend', 'piggy.draw',
   'source.created', 'source.balance',
 ];
 
-/** The days around today, and the latest things that moved money or a balance. */
+/**
+ * The days around today, and the latest things that moved money or a balance.
+ * Choosing a day shows what moved on it instead.
+ */
 export function WeekAndRecent() {
   const { snap } = useApp();
   const { date } = useFormat();
@@ -46,41 +51,77 @@ export function WeekAndRecent() {
   const today = snap.me.today;
   const days = [-3, -2, -1, 0, 1, 2, 3].map((n) => daysFrom(today, n));
   const month = monthName(today);
-  const recent = snap.ledger.filter((e) => MONEY_KINDS.includes(e.kind)).slice(0, 3);
+  const [picked, setPicked] = useState<string | null>(null);
+  // Once the date turns, a day that has left the strip is no longer chosen.
+  const chosen = picked !== null && days.includes(picked) ? picked : null;
+  const strip = useRef<HTMLOListElement>(null);
+  // The snapshot holds only the entries this person may see.
+  const moves = snap.ledger.filter((e) => MONEY_KINDS.includes(e.kind));
+  const onChosen = moves.filter((e) => e.effectiveDate === chosen);
+  const close = () => {
+    // The button that closes the day goes away with it, so focus returns to the day.
+    strip.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+    setPicked(null);
+  };
   return (
     <div className="week tray">
       <div className="week__head">
         <p>{month[0]!.toUpperCase() + month.slice(1)} de {today.slice(0, 4)}</p>
         <Link to="/plan" className="orb" aria-label="Ver o plano mensal" title="Plano mensal"><CalendarCheck aria-hidden="true" /></Link>
       </div>
-      <ol className="week__days" aria-label="Semana atual">
+      <ol ref={strip} className="week__days" aria-label="Semana atual">
         {days.map((d) => (
-          <li key={d} aria-current={d === today ? 'date' : undefined}>
-            <span>{weekday(d)}</span>
-            <time dateTime={d}>{Number(d.slice(8))}</time>
+          <li key={d}>
+            <button type="button" aria-pressed={d === chosen} aria-current={d === today ? 'date' : undefined}
+              aria-label={`${written(d, { weekday: 'long' })}, ${dayAndMonth(d)}`}
+              onClick={() => setPicked(d === chosen ? null : d)}>
+              <span>{weekday(d)}</span>
+              <time dateTime={d}>{Number(d.slice(8))}</time>
+            </button>
           </li>
         ))}
       </ol>
+      <p className="sr-only" role="status">
+        {chosen && `${onChosen.length} ${onChosen.length === 1 ? 'movimentação' : 'movimentações'} em ${dayAndMonth(chosen)}`}
+      </p>
       <section className="surface recent" aria-labelledby="recent">
-        <CardHead id="recent" title="Movimentações" to="/transactions" label="Ver todas as movimentações" />
-        {recent.length === 0 ? <p className="muted small">Nada aconteceu aqui ainda.</p> : (
-          <ul>
-            {recent.map((e) => {
-              const d = describe(e);
-              const name = e.piggyName ?? e.sourceName ?? 'Saldo global';
-              return (
-                <li key={e.seq}>
-                  <span className="recent__icon" aria-hidden="true"><d.icon /></span>
-                  <div>
-                    {d.href ? <Link to={d.href} className="quiet-link" title={d.text}>{name}</Link> : <span title={d.text}>{name}</span>}
-                    <small><time dateTime={e.effectiveDate}>{date(e.effectiveDate, 'short')}</time></small>
-                  </div>
-                  <strong className={d.tone ? `tone-${d.tone}` : undefined}>{d.value}</strong>
-                  <span className="sr-only">{d.text}</span>
-                </li>
-              );
-            })}
-          </ul>
+        {chosen ? (
+          <>
+            <div className="card-head">
+              <h2 id="recent">Em {dayAndMonth(chosen)}</h2>
+              <button type="button" className="card-head__open" aria-label="Voltar às últimas movimentações"
+                title="Voltar às últimas movimentações" onClick={close}>
+                <X aria-hidden="true" />
+              </button>
+            </div>
+            {onChosen.length > 0 ? <Activity entries={onChosen} /> : (
+              <Empty title="Nenhuma movimentação neste dia"
+                detail={chosen > today ? 'Esse dia ainda não chegou.' : 'Nenhum dinheiro ou saldo mudou.'} />
+            )}
+          </>
+        ) : (
+          <>
+            <CardHead id="recent" title="Movimentações" to="/transactions" label="Ver todas as movimentações" />
+            {moves.length === 0 ? <p className="muted small">Nada aconteceu aqui ainda.</p> : (
+              <ul className="recent__list">
+                {moves.slice(0, 3).map((e) => {
+                  const d = describe(e);
+                  const name = e.piggyName ?? e.sourceName ?? 'Saldo global';
+                  return (
+                    <li key={e.seq}>
+                      <span className="recent__icon" aria-hidden="true"><d.icon /></span>
+                      <div>
+                        {d.href ? <Link to={d.href} className="quiet-link" title={d.text}>{name}</Link> : <span title={d.text}>{name}</span>}
+                        <small><time dateTime={e.effectiveDate}>{date(e.effectiveDate, 'short')}</time></small>
+                      </div>
+                      <strong className={d.tone ? `tone-${d.tone}` : undefined}>{d.value}</strong>
+                      <span className="sr-only">{d.text}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
         )}
       </section>
     </div>

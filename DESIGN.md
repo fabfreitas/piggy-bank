@@ -321,13 +321,18 @@ the week and latest movements in the fourth, then goals and charts in three colu
 total card. Goals form a grid with a minimum card width of 290px, and the chart cards continue it. A bar
 with shortcuts and search floats at the foot.
 
+Each day in the week strip is a button. The chosen one sits on the pale pill, and the movements card under the
+strip lists that day's movements, or says there are none, until it is closed or the day is chosen again.
+
 Other screens put the title and its actions on a 360px band of wallpaper, then cards.
 
 Below 1280px the overview has three columns and the logo drops its name. Below 960px it becomes one column, the
 top menu gives way to a floating bottom bar with a central add button, the search bar is hidden and the plan
 reminder appears above the goals. Below 720px tables become one block per row. Below 640px the round actions
 under the free amount are left to the add button, except the one that adds the first source, and goals
-start on the first screen. At 359px and below the account menu gives up its room; it stays under "Mais".
+start on the first screen. In the bottom bar the add button keeps its width and the links share the rest;
+at 389px and below the highlight is less round, so the longest label fits. At 359px and below the account menu
+gives up its room; it stays under "Mais", and the bar sits closer to the screen edges.
 
 ## Elevation & Depth
 
