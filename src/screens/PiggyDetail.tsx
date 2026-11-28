@@ -12,10 +12,12 @@ import {
   Avatar, CompletedBadge, Empty, Glyph, OwnershipBadge, PaceBadge, PageHeader, Panel, PIGGY_GLYPHS, Progress,
 } from '../components/ui.tsx';
 import { useApp, useFormat } from '../lib/app.tsx';
+import { useMask } from '../lib/privacy.ts';
 import { Link } from '../lib/router.tsx';
 import { LAST_LIST } from '../lib/stored.ts';
 
 export function PiggyDetail({ id }: { id: string }) {
+  const mask = useMask();
   const { snap, command, toast } = useApp();
   const { money, date } = useFormat();
   const list = sessionStorage.getItem(LAST_LIST) ?? '/piggy-banks';
@@ -56,7 +58,7 @@ export function PiggyDetail({ id }: { id: string }) {
   return (
     <>
       <Link to={list} className="back"><ArrowLeft aria-hidden="true" />{list === '/shared' ? 'Cofrinhos compartilhados' : 'Cofrinhos'}</Link>
-      <PageHeader title={piggy.name} intro={piggy.description || undefined}>
+      <PageHeader title={piggy.name} intro={mask(piggy.description) || undefined}>
         {contribute && (
           <>
             <ActionButton action={{ type: 'allocate', piggyId: id }} primary><Plus aria-hidden="true" />Adicionar</ActionButton>

@@ -7,6 +7,7 @@ import { BarList, StepChart } from '../components/charts.tsx';
 import { options } from '../components/form.tsx';
 import { Empty, Glyph, OwnershipBadge, PageHeader, Panel, SOURCE_GLYPHS } from '../components/ui.tsx';
 import { useApp, useFormat } from '../lib/app.tsx';
+import { useMask } from '../lib/privacy.ts';
 import { Link } from '../lib/router.tsx';
 import { useStored } from '../lib/stored.ts';
 
@@ -119,6 +120,7 @@ export function Sources() {
 export function SourceDetail({ id }: { id: string }) {
   const { snap, command, open, toast } = useApp();
   const { money, date } = useFormat();
+  const mask = useMask();
   const source = snap.sources.find((s) => s.id === id);
   if (!source) {
     return (
@@ -152,7 +154,7 @@ export function SourceDetail({ id }: { id: string }) {
   return (
     <>
       <Link to="/sources" className="back"><ArrowLeft aria-hidden="true" />Fontes financeiras</Link>
-      <PageHeader title={source.name} intro={source.description || undefined}>
+      <PageHeader title={source.name} intro={mask(source.description) || undefined}>
         {source.canManage && (
           <>
             {active && <ActionButton action={{ type: 'source-balance', sourceId: id }} primary><RefreshCw aria-hidden="true" />Atualizar saldo</ActionButton>}
@@ -174,7 +176,7 @@ export function SourceDetail({ id }: { id: string }) {
           <dl className="facts">
             {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
           </dl>
-          {source.notes && <p className="notes">{source.notes}</p>}
+          {source.notes && <p className="notes">{mask(source.notes)}</p>}
         </section>
         <Panel title="Histórico de saldo" className="span-7">
           <StepChart label={`Saldo de ${source.name} ao longo do tempo`} currency={source.currency} dates={[...days.keys()]}

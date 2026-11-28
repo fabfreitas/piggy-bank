@@ -4,6 +4,7 @@ import {
   type FormEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes,
 } from 'react';
 import { ApiError, operationId } from '../lib/api.ts';
+import { useMask, useValuesHidden } from '../lib/privacy.ts';
 
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -120,6 +121,7 @@ export function Form({ form, onSubmit, children, submit, pending = 'Salvando', o
   disabled?: boolean;
 }) {
   const ref = useRef<HTMLFormElement>(null);
+  const mask = useMask();
   const [orphan, setOrphan] = useState<ApiError | null>(null);
   // An error whose field is not on screen is shown for the whole form.
   useEffect(() => {
@@ -131,7 +133,7 @@ export function Form({ form, onSubmit, children, submit, pending = 'Salvando', o
     <FormContext.Provider value={form}>
       <form ref={ref} className="form" onSubmit={onSubmit} noValidate>
         {children}
-        {orphan && orphan === form.error && <Alert>{orphan.message}</Alert>}
+        {orphan && orphan === form.error && <Alert>{mask(orphan.message)}</Alert>}
         <div className="form__actions">
           {onCancel && <button type="button" className="btn" onClick={onCancel}>Cancelar</button>}
           <button type="submit" className={`btn ${danger ? 'btn--danger' : 'btn--primary'}`} disabled={form.busy || disabled}>
@@ -156,7 +158,8 @@ function useField(name: string, hint?: ReactNode) {
   const form = useContext(FormContext);
   if (!form) throw new Error('A field needs a form');
   const id = useId();
-  const error = form.error?.field === name ? form.error.message : null;
+  const mask = useMask();
+  const error = form.error?.field === name ? mask(form.error.message) : null;
   const describedBy = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined;
   return { form, id, error, props: { id, name, 'aria-invalid': error ? true : undefined, 'aria-describedby': describedBy } };
 }
@@ -185,8 +188,28 @@ export function Input({ name, label, hint, ...rest }: InputProps) {
   );
 }
 
-export function AmountInput({ currency, ...rest }: InputProps & { currency: string }) {
-  return <Input {...rest} label={<>{rest.label} <span className="muted">({currency})</span></>} inputMode="decimal" autoComplete="off" />;
+/**
+ * While values are hidden, an amount reads as asterisks except as it is typed.
+ * The field keeps its value; typing over the asterisks replaces it.
+ */
+export function AmountInput({ name, label, hint, currency, ...rest }: InputProps & { currency: string }) {
+  const f = useField(name, hint);
+  const hidden = useValuesHidden();
+  const [typing, setTyping] = useState(false);
+  useEffect(() => setTyping(false), [hidden]);
+  const value: string = f.form.values[name] ?? '';
+  const veiled = hidden && !typing && value !== '';
+  return (
+    <Field id={f.id} label={<>{label} <span className="muted">({currency})</span></>} error={f.error} hint={hint}>
+      <input {...rest} {...f.props} inputMode="decimal" autoComplete="off" value={veiled ? '****' : value}
+        onFocus={(e) => veiled && e.target.select()}
+        onBlur={() => setTyping(false)}
+        onChange={(e) => {
+          setTyping(true);
+          f.form.set(name, veiled ? e.target.value.replaceAll('*', '') : e.target.value);
+        }} />
+    </Field>
+  );
 }
 
 export function TextArea({ name, label, hint, rows = 2 }: { name: string; label: ReactNode; hint?: ReactNode; rows?: number }) {

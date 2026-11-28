@@ -6,6 +6,7 @@ import { ENTRY_GROUPS, entryGroup, useDescribe } from '../components/cards.tsx';
 import { options } from '../components/form.tsx';
 import { Empty, Glyph, PageHeader } from '../components/ui.tsx';
 import { useApp, useFormat } from '../lib/app.tsx';
+import { useMask } from '../lib/privacy.ts';
 import { Link } from '../lib/router.tsx';
 import { useStored } from '../lib/stored.ts';
 
@@ -21,6 +22,9 @@ export function Transactions() {
   const { snap } = useApp();
   const { date } = useFormat();
   const describe = useDescribe();
+  // Searching and the file go by the whole figures, hidden or not.
+  const whole = useDescribe({ reveal: true });
+  const mask = useMask();
   const none = { query: '', group: '', piggy: '', person: '', from: '', to: '' };
   const [{ query, group, piggy, person, from, to }, filter] = useStored('transactions', none);
   const [limit, setLimit] = useState(PAGE);
@@ -32,7 +36,7 @@ export function Transactions() {
     if (person && e.actorId !== person) return false;
     if (from && e.effectiveDate < from) return false;
     if (to && e.effectiveDate > to) return false;
-    return !needle || `${describe(e).text} ${e.note} ${e.changes.join(' ')} ${e.actorName}`.toLowerCase().includes(needle);
+    return !needle || `${whole(e).text} ${e.note} ${e.changes.join(' ')} ${e.actorName}`.toLowerCase().includes(needle);
   });
   const people = [...new Map(snap.ledger.map((e) => [e.actorId, e.actorName]))];
   const filtered = needle || group || piggy || person || from || to;
@@ -46,7 +50,7 @@ export function Transactions() {
     const lines = [
       ['Lançamento', 'Data', 'Registrado em', 'Operação', 'Descrição', 'Valor', 'Saldo resultante', 'Moeda', 'Por', 'Observação', 'Alterações'],
       ...shown.map((e) => [
-        String(e.seq), date(e.effectiveDate), e.createdAt, ENTRY_GROUPS[entryGroup(e)], describe(e).text, decimal(e.amountMinor, e),
+        String(e.seq), date(e.effectiveDate), e.createdAt, ENTRY_GROUPS[entryGroup(e)], whole(e).text, decimal(e.amountMinor, e),
         decimal(e.balanceMinor, e), e.currency, e.actorName, e.note, e.changes.join('; '),
       ]),
     ];
@@ -106,8 +110,8 @@ export function Transactions() {
                       <Glyph icon={d.icon} size="sm" />
                       <div>
                         {d.href ? <Link to={d.href} className="quiet-link">{d.text}</Link> : <span>{d.text}</span>}
-                        {e.note && <small>{e.note}</small>}
-                        {e.changes.length > 0 && <small>{e.changes.join('; ')}</small>}
+                        {e.note && <small>{mask(e.note)}</small>}
+                        {e.changes.length > 0 && <small>{mask(e.changes.join('; '))}</small>}
                       </div>
                     </td>
                     <td className="ledger-by">{e.actorName}</td>

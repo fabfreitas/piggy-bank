@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { TrendPoint } from '../../shared/types.ts';
 import { useFormat } from '../lib/app.tsx';
+import { useValuesHidden } from '../lib/privacy.ts';
 import { Segmented } from './ui.tsx';
 
 const decimal = (value: number) => String(value).replace('.', ',');
@@ -34,6 +35,7 @@ export function StepChart({ dates, series, label, currency }: {
   dates: string[]; series: Series[]; label: string; currency?: Parameters<ReturnType<typeof useFormat>['money']>[1];
 }) {
   const { money, date } = useFormat();
+  const hidden = useValuesHidden();
   const [ref, width] = useWidth();
   const [index, setIndex] = useState<number | null>(null);
   const [view, setView] = useState<'chart' | 'table'>('chart');
@@ -51,6 +53,7 @@ export function StepChart({ dates, series, label, currency }: {
   const y = (v: number) => pad.top + (1 - v / top) * (height - pad.top - pad.bottom);
   const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step);
   const compact = (v: number) => {
+    if (hidden) return '****';
     const major = v / (currency === 'JPY' ? 1 : 100);
     return major >= 1000 ? `${decimal(Number((major / 1000).toFixed(1)))} mil` : String(Math.round(major));
   };

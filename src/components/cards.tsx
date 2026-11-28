@@ -7,6 +7,7 @@ import { percentOf, percentText } from '../../shared/money.ts';
 import { atLeast } from '../../shared/permissions.ts';
 import type { LedgerEntry, Piggy } from '../../shared/types.ts';
 import { useApp, useFormat } from '../lib/app.tsx';
+import { useMask } from '../lib/privacy.ts';
 import { Link } from '../lib/router.tsx';
 import {
   AvatarStack, CompletedBadge, Glyph, PaceBadge, PaceNote, PIGGY_GLYPHS, Ticks,
@@ -101,8 +102,8 @@ export function entryGroup(entry: LedgerEntry): EntryGroup {
 }
 
 /** One ledger entry in words, with its icon, amount and where it links. */
-export function useDescribe() {
-  const { money } = useFormat();
+export function useDescribe(format?: Parameters<typeof useFormat>[0]) {
+  const { money } = useFormat(format);
   return (e: LedgerEntry) => {
     const amount = money(Math.abs(e.amountMinor ?? 0), e.currency);
     const balance = e.balanceMinor === null ? '' : money(e.balanceMinor, e.currency);
@@ -143,6 +144,7 @@ export function useDescribe() {
 export function Activity({ entries }: { entries: LedgerEntry[] }) {
   const describe = useDescribe();
   const { date } = useFormat();
+  const mask = useMask();
   if (!entries.length) return <p className="muted">Nada aconteceu aqui ainda.</p>;
   return (
     <ol className="activity">
@@ -155,9 +157,9 @@ export function Activity({ entries }: { entries: LedgerEntry[] }) {
               <p>{d.href ? <Link to={d.href} className="quiet-link">{d.text}</Link> : d.text}</p>
               <p className="muted small">
                 <time dateTime={e.effectiveDate}>{date(e.effectiveDate)}</time> · {e.actorName}
-                {e.note && <> · {e.note}</>}
+                {e.note && <> · {mask(e.note)}</>}
               </p>
-              {e.changes.length > 0 && <p className="muted small">{e.changes.join('; ')}</p>}
+              {e.changes.length > 0 && <p className="muted small">{mask(e.changes.join('; '))}</p>}
             </div>
           </li>
         );

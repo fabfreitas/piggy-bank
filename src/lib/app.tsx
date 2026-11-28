@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import { formatMoney, type Currency } from '../../shared/money.ts';
 import type { Session, Snapshot, User } from '../../shared/types.ts';
+import { useMask } from './privacy.ts';
 
 export type Action =
   | { type: 'quick' }
@@ -42,12 +43,16 @@ export function useApp(): AppState {
   return state;
 }
 
-export function useFormat() {
+/** `reveal` writes amounts whole even while they are hidden, for what is not drawn on screen. */
+export function useFormat({ reveal = false } = {}) {
   const { user, snap } = useApp();
+  const mask = useMask();
   const locale = user.locale;
   return {
-    money: (minor: number, currency: Currency = snap.space.currency, options?: { whole?: boolean; signed?: boolean }) =>
-      formatMoney(minor, currency, locale, options),
+    money: (minor: number, currency: Currency = snap.space.currency, options?: { whole?: boolean; signed?: boolean }) => {
+      const text = formatMoney(minor, currency, locale, options);
+      return reveal ? text : mask(text);
+    },
     date: (value: string, style: 'long' | 'short' | 'month' | 'month-year' = 'long') => {
       const parsed = new Date(value.length === 10 ? `${value}T00:00:00Z` : value);
       return new Intl.DateTimeFormat(locale, {

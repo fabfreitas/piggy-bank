@@ -311,9 +311,10 @@ system sans.
 ## Layout
 
 A content column of at most 1440px, spaced on a 4/8 scale, under a 92px top bar. The bar has the mark at the
-left, the menu centred and plan, settings, notifications, space and account at the right. It scrolls with the
-page and gains a dark teal body once the wallpaper is left behind (where scroll-driven animation exists and
-motion is allowed).
+left, the menu centred and plan, settings, hide values, notifications, space and account at the right. It scrolls
+with the page and gains a dark teal body once the wallpaper is left behind (where scroll-driven animation exists
+and motion is allowed). The hide values button shows an open eye while amounts are in sight and a closed one
+while they are written as asterisks.
 
 The overview is a four-column grid: title and free-amount tray in the first column, the goal filter centred,
 the week and latest movements in the fourth, then goals and charts in three columns beside a tall sources
