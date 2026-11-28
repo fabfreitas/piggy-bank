@@ -12,6 +12,8 @@ export type Action =
   | { type: 'withdraw'; piggyId?: string }
   | { type: 'transfer'; fromId?: string }
   | { type: 'spend'; piggyId: string }
+  | { type: 'entry-edit'; seq: number }
+  | { type: 'entry-delete'; seq: number }
   | { type: 'archive'; piggyId: string }
   | { type: 'access'; piggyId: string }
   | { type: 'source-new' }

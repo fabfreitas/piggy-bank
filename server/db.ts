@@ -132,17 +132,13 @@ CREATE TABLE IF NOT EXISTS operations (
   PRIMARY KEY (user_id, id)
 ) STRICT;
 
-CREATE TRIGGER IF NOT EXISTS ledger_no_update BEFORE UPDATE ON ledger
-BEGIN SELECT RAISE(ABORT, 'ledger entries cannot be changed'); END;
-CREATE TRIGGER IF NOT EXISTS ledger_no_delete BEFORE DELETE ON ledger
-BEGIN SELECT RAISE(ABORT, 'ledger entries cannot be deleted'); END;
 CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'audit entries cannot be changed'); END;
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'audit entries cannot be deleted'); END;
 `;
 
-const VERSION = 1;
+const VERSION = 2;
 
 /** Brings a database made by an earlier version up to date, after copying it aside. */
 function migrate(db: DB, path: string): void {
@@ -152,13 +148,17 @@ function migrate(db: DB, path: string): void {
   const backup = `${path}.antes-da-versao-${VERSION}.bak`;
   if (used && path !== ':memory:' && !existsSync(backup)) db.prepare('VACUUM INTO ?').run(backup);
   transaction(db, () => {
-    // Version 1: monthly plans, and the app in Portuguese.
-    const columns = db.prepare('PRAGMA table_info(piggies)').all().map((c) => c.name);
-    if (!columns.includes('monthly_plan_minor')) {
-      db.exec('ALTER TABLE piggies ADD COLUMN monthly_plan_minor INTEGER CHECK (monthly_plan_minor IS NULL OR monthly_plan_minor > 0)');
+    if (version < 1) {
+      // Version 1: monthly plans, and the app in Portuguese.
+      const columns = db.prepare('PRAGMA table_info(piggies)').all().map((c) => c.name);
+      if (!columns.includes('monthly_plan_minor')) {
+        db.exec('ALTER TABLE piggies ADD COLUMN monthly_plan_minor INTEGER CHECK (monthly_plan_minor IS NULL OR monthly_plan_minor > 0)');
+      }
+      db.exec("UPDATE users SET locale = 'pt-BR' WHERE locale NOT IN ('pt-BR', 'pt-PT')");
+      db.exec("UPDATE spaces SET name = 'Pessoal' WHERE kind = 'personal' AND name = 'Personal'");
     }
-    db.exec("UPDATE users SET locale = 'pt-BR' WHERE locale NOT IN ('pt-BR', 'pt-PT')");
-    db.exec("UPDATE spaces SET name = 'Pessoal' WHERE kind = 'personal' AND name = 'Personal'");
+    // Version 2: money movements can be corrected.
+    db.exec('DROP TRIGGER IF EXISTS ledger_no_update; DROP TRIGGER IF EXISTS ledger_no_delete');
     db.exec(`PRAGMA user_version = ${VERSION}`);
   });
 }

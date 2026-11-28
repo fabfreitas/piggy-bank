@@ -64,7 +64,7 @@ export function Transactions() {
 
   return (
     <>
-      <PageHeader title="Movimentações" intro="Tudo o que mudou, na ordem do registro. Lançamentos não são editados nem apagados; uma correção é um novo lançamento.">
+      <PageHeader title="Movimentações" intro="Tudo o que mudou, na ordem do registro. Um lançamento de dinheiro pode ser editado ou apagado no histórico do cofrinho, e a mudança fica registrada aqui.">
         <button type="button" className="btn" onClick={download} disabled={!shown.length}><Download aria-hidden="true" />Baixar CSV</button>
       </PageHeader>
 

@@ -75,6 +75,9 @@ formats to Portuguese and renames personal spaces to "Pessoal". A copy of the da
 first, as `piggy-bank.db.antes-da-versao-1.bak`. Names, notes and history already recorded stay as they
 were written.
 
+The version that lets money movements be corrected removes the database's refusal to change ledger rows, after
+saving the same kind of copy, `piggy-bank.db.antes-da-versao-2.bak`.
+
 Earlier versions had a global balance typed by hand; the available balance now comes from the financial
 sources. Nothing is converted or written on the first start: the old entries stay in the list of
 transactions, and the overview shows the last global balance next to the sources total until the two agree or
@@ -111,8 +114,13 @@ local environment files are ignored by `.gitignore`; tests make up their own cre
 ## Financial rules
 
 - Amounts are integers in minor units (cents). Typed text is parsed without floating point.
-- Balances are never stored as editable fields. They are derived from an append-only ledger; the database
-  refuses to update or delete ledger and audit rows.
+- Balances are never stored as editable fields. They are derived from a ledger. The database refuses to
+  update or delete audit rows; ledger rows change only through the correction of a money movement.
+- A piggy bank's money movements (added, withdrawn, transferred, spent) can be edited (amount, date, note) or
+  deleted from its history, by whoever recorded them or manages the piggy bank, while it is active. No piggy
+  bank may end up below zero on any day, nor the piggy banks further beyond the sources. Correcting a spend
+  moves the balance of the source that paid, up to the next balance someone typed in. Each correction leaves
+  a history line with what was there before.
 - **Available = financial sources − allocated.** The sources counted are every active one in the space
   currency, whoever may see it. Archived sources are left out, and so are other currencies, which are
   totalled apart: there is no exchange-rate conversion. Nothing else is typed in as a total.

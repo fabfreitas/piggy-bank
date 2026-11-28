@@ -145,10 +145,9 @@ test('balance dates cannot be in the future or before the last record', () => {
   assert.throws(() => w.act(w.owner, 'source.balance', { sourceId, balance: '5000', effectiveDate: '2026-01-01' }), code('invalid'));
 });
 
-test('history cannot be rewritten', () => {
+test('the audit log cannot be rewritten', () => {
   const { db } = world();
-  assert.throws(() => db.exec('UPDATE ledger SET amount_minor = 1'), /cannot be changed/);
-  assert.throws(() => db.exec('DELETE FROM ledger'), /cannot be deleted/);
+  assert.throws(() => db.exec(`UPDATE audit_log SET detail = ''`), /cannot be changed/);
   assert.throws(() => db.exec('DELETE FROM audit_log'), /cannot be deleted/);
 });
 

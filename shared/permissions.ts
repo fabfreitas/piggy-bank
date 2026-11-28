@@ -65,6 +65,16 @@ export const MONEY_MOVES: readonly LedgerKind[] = [
 ];
 
 /**
+ * Whether someone may edit or delete a money movement, given their access to
+ * each piggy bank it touches: they have to be able to move money in all of them,
+ * and the entry has to be theirs unless they manage all of them.
+ */
+export function mayCorrect(input: { own: boolean; access: readonly AccessLevel[] }): boolean {
+  return input.access.every((level) => atLeast(level, 'contribute'))
+    && (input.own || input.access.every((level) => level === 'manage'));
+}
+
+/**
  * Why a shared piggy bank cannot become personal again, or null when it can.
  * Money someone else moved is part of their history too, and making the piggy
  * bank personal would hide it from them.

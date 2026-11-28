@@ -135,7 +135,7 @@ export function PiggyDetail({ id }: { id: string }) {
 
       <div className="columns">
         <Panel title="Histórico" className="span-7">
-          <Activity entries={entries} />
+          <Activity entries={entries} editable />
         </Panel>
         <div className="span-5 stack">
           <Panel title="Detalhes">
