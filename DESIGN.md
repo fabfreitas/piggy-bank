@@ -378,10 +378,12 @@ offset. Errors turn the edge critical and name the problem below.
 ### Navigation
 On computers, icon circles; the current screen opens into a pale pill with its name, and the others keep
 theirs for screen readers and tooltips. On phones, icon and label in a floating bar. The pale highlight
-travels between screens and stays still when reduced motion is requested.
+travels between screens and stays still when reduced motion is requested. Screens replace one another in a
+crossfade: what both share never dims.
 
 ### Segmented control
-A pill track with a pale pill for the choice. On the wallpaper the track is clear glass.
+A pill track with a pale pill for the choice, which slides to the one pressed. On the wallpaper the track
+is clear glass.
 
 ### Theme toggle
 In the account menu: three 30px circles with icons alone (system, light, dark), quieter than the menu items,

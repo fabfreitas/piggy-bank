@@ -188,8 +188,8 @@ local environment files are ignored by `.gitignore`; tests make up their own cre
   browser.
 - List filters are remembered in the browser tab for each space and cleared on sign-out.
 - **Duplicar** copies a piggy bank's details for its next cycle, a year on, without money or history.
-- Changing screens is animated with the browser's View Transitions, with a plain fade where those are missing
-  and no animation when the system asks for reduced motion (`src/lib/transition.ts`, `src/styles/motion.css`).
+- Changing screens is a crossfade made with the browser's View Transitions, with no animation where those are
+  missing or when the system asks for reduced motion (`src/lib/transition.ts`, `src/styles/motion.css`).
 
 ## Live updates
 

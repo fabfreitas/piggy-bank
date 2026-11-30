@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type AnchorHTMLAttributes } from 'react';
-import { withTransition, type Motion } from './transition.ts';
+import { withTransition } from './transition.ts';
 
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -20,14 +20,6 @@ function show(path: string, scroll: number): void {
   window.scrollTo(0, scroll);
 }
 
-const depth = (path: string) => path.split('/').filter(Boolean).length;
-
-function motionBetween(from: string, to: string): Motion {
-  if (depth(to) > depth(from) && depth(to) > 1) return 'forward';
-  if (depth(to) < depth(from) && depth(from) > 1) return 'back';
-  return 'switch';
-}
-
 // Scroll is restored here, because the new screen is drawn after the browser would have done it.
 window.history.scrollRestoration = 'manual';
 
@@ -37,7 +29,7 @@ window.addEventListener('popstate', (event) => {
   const apply = () => show(to, event.state?.scroll ?? 0);
   // A swipe back on a phone has already been animated by the browser.
   if (event.hasUAVisualTransition) apply();
-  else withTransition(apply, motionBetween(shown, to));
+  else withTransition(apply);
 });
 
 function record(to: string): void {
@@ -50,9 +42,8 @@ export function navigate(to: string): void {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  const motion = motionBetween(shown, to);
   record(to);
-  withTransition(() => show(to, 0), motion);
+  withTransition(() => show(to, 0));
 }
 
 /** Changes the address without an animation, for a change that brings its own. */
