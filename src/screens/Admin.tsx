@@ -6,7 +6,6 @@ import { Alert, Check, Dialog, Form, Input, Select, useForm } from '../component
 import { Empty, PageHeader, Panel, Segmented } from '../components/ui.tsx';
 import { useApp, useFormat } from '../lib/app.tsx';
 import { request } from '../lib/api.ts';
-import { withTransition } from '../lib/transition.ts';
 import { MemberDialog } from './Settings.tsx';
 
 type AdminUser = AdminOverview['users'][number];
@@ -257,7 +256,7 @@ export function Admin() {
       {error && <Alert>{error}</Alert>}
       {data && (
         <>
-          <Segmented label="Seção da administração" value={tab} onChange={(next) => withTransition(() => setTab(next), 'fade')}
+          <Segmented label="Seção da administração" value={tab} onChange={setTab}
             options={[['users', 'Contas'], ['access', 'Acessos'], ['audit', 'Auditoria'], ['system', 'Sistema']]} />
           {tab === 'users' && <Users data={data} run={run} />}
           {tab === 'access' && <div className="settings"><Access data={data} run={run} /></div>}

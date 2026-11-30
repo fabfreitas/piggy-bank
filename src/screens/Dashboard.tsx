@@ -10,7 +10,6 @@ import { Empty, Segmented, useTitle } from '../components/ui.tsx';
 import { useApp, useFormat } from '../lib/app.tsx';
 import { useMask } from '../lib/privacy.ts';
 import { Link } from '../lib/router.tsx';
-import { withTransition } from '../lib/transition.ts';
 
 const RANK = { high: 0, medium: 1, low: 2 };
 
@@ -197,7 +196,7 @@ export function Dashboard() {
 
       <div className="overview__filter">
         {household && (
-          <Segmented label="Metas mostradas" value={shown} onChange={(v) => withTransition(() => setShown(v), 'fade')}
+          <Segmented label="Metas mostradas" value={shown} onChange={setShown}
             options={[['all', 'Todas'], ['shared', 'Da casa'], ['personal', snap.me.readOnly ? 'Pessoais' : 'Só você']]} />
         )}
         {canCreate && (

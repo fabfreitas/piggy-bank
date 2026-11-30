@@ -11,7 +11,6 @@ import {
 import { useApp, useFormat } from '../lib/app.tsx';
 import { Link } from '../lib/router.tsx';
 import { LAST_LIST, useStored } from '../lib/stored.ts';
-import { withTransition } from '../lib/transition.ts';
 
 const SORTS = {
   amount: 'valor', target: 'meta', targetDate: 'data da meta', progress: 'progresso', created: 'data de criação',
@@ -216,7 +215,7 @@ export function Piggies({ sharedOnly }: { sharedOnly: boolean }) {
                 <Segmented label="Exibição" value={view}
                   onChange={(v) => {
                     localStorage.setItem('piggy.view', v);
-                    withTransition(() => setView(v), 'fade');
+                    setView(v);
                   }}
                   options={[['grid', <LayoutGrid key="g" aria-hidden="true" />, 'Ver em blocos'], ['list', <List key="l" aria-hidden="true" />, 'Ver em lista']]} />
               </div>

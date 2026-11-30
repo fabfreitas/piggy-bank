@@ -4,7 +4,7 @@ import {
   WalletCards,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Goal } from '../../shared/goal.ts';
 import { percentOf, percentText } from '../../shared/money.ts';
 import type { Objective, Ownership, PiggyIcon, SourceType } from '../../shared/types.ts';
@@ -190,8 +190,26 @@ export function PaceNote({ goal }: { goal: Goal }) {
 export function Segmented<T extends string>({ label, value, options, onChange }: {
   label: string; value: T; options: [T, ReactNode, string?][]; onChange: (value: T) => void;
 }) {
+  const group = useRef<HTMLDivElement>(null);
+  const [thumb, setThumb] = useState<{ width: number; height: number; translate: string } | null>(null);
+  // The highlight is one element that travels to the chosen button, wherever the layout put it.
+  useLayoutEffect(() => {
+    const buttons = [...group.current!.querySelectorAll('button')];
+    const place = () => {
+      const chosen = buttons.find((b) => b.getAttribute('aria-pressed') === 'true');
+      // A hidden control has no size; the highlight comes back, already in place, once it has one.
+      setThumb(chosen?.offsetWidth
+        ? { width: chosen.offsetWidth, height: chosen.offsetHeight, translate: `${chosen.offsetLeft}px ${chosen.offsetTop}px` }
+        : null);
+    };
+    place();
+    const resized = new ResizeObserver(place);
+    [group.current!, ...buttons].forEach((el) => resized.observe(el));
+    return () => resized.disconnect();
+  }, [value, options.length]);
   return (
-    <div className="segmented" role="group" aria-label={label}>
+    <div className="segmented" role="group" aria-label={label} ref={group}>
+      {thumb && <span className="segmented__thumb" style={thumb} aria-hidden="true" />}
       {options.map(([key, content, name]) => (
         <button key={key} type="button" aria-pressed={key === value} aria-label={name} title={name} onClick={() => onChange(key)}>
           {content}
