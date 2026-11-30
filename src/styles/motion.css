@@ -1,7 +1,12 @@
 /*
-  Movement between screens. The menus stay where they are, the content changes,
-  and the highlight in the menu travels to the new place. Nothing here runs when
-  the system asks for less motion (see lib/transition.ts).
+  Movement between screens. The new one takes the place of the old in the
+  browser's own crossfade, so that what is the same in both, such as the
+  wallpaper and the menus, never dims. The highlight in the menu travels to the
+  new place. Nothing here runs when the system asks for less motion (see
+  lib/transition.ts).
+
+  Do not fade the old screen out before the new one comes in, nor change the
+  blend mode: either one shows as a blink.
 */
 
 /* ---------------------------------------------------------------- menu highlight */
@@ -12,32 +17,16 @@
 /* Behind every label, so that it passes under them on its way. */
 .nav-pill { position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--pill); }
 
-/* Names exist only while something is moving. */
-html[data-transition] .topbar { view-transition-name: topbar; }
-html[data-transition] .bottombar { view-transition-name: bottombar; }
-/* Named too, or the travelling highlight would pass over it. */
+/* Names exist only while something is moving. The bars stay unnamed: a named element
+   loses the blur of what is behind its glass, which would show as it started. */
+/* Named, or the travelling highlight would pass over it. */
 html[data-transition] .bottombar__add { view-transition-name: tab-add; }
 html[data-transition] .nav-label { view-transition-name: var(--vt); }
 html[data-transition] .topnav .nav-pill { view-transition-name: nav-pill; }
 html[data-transition] .bottombar .nav-pill { view-transition-name: tab-pill; }
 
-::view-transition { pointer-events: none; background: var(--bg); }
+::view-transition { pointer-events: none; }
 ::view-transition-group(*) { animation-duration: 280ms; animation-timing-function: var(--ease); }
-
-/* ---------------------------------------------------------------- page content */
-html[data-transition] { --leave-to: 0 0; --enter-from: 0 10px; }
-html[data-transition='forward'] { --leave-to: -16px 0; --enter-from: 28px 0; }
-html[data-transition='back'] { --leave-to: 16px 0; --enter-from: -28px 0; }
-html[data-transition='fade'] { --enter-from: 0 0; }
-
-::view-transition-old(root) { animation: page-leave 110ms ease-out both; mix-blend-mode: normal; }
-::view-transition-new(root) { animation: page-enter 240ms var(--ease) 70ms both; mix-blend-mode: normal; }
-
-html[data-transition-fallback] .content { animation: page-fade 240ms var(--ease); }
-
-@keyframes page-leave { to { opacity: 0; translate: var(--leave-to); } }
-@keyframes page-enter { from { opacity: 0; translate: var(--enter-from); } }
-@keyframes page-fade { from { opacity: 0; } }
 
 /* ---------------------------------------------------------------- menus that open */
 .popover__panel { animation: rise 160ms var(--ease); }

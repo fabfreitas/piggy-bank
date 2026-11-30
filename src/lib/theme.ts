@@ -40,7 +40,7 @@ export function setTheme(next: Theme): void {
       // The look still changes for as long as the page stays open.
     }
     apply();
-  }, 'fade');
+  });
 }
 
 system.addEventListener('change', apply);
