@@ -172,6 +172,17 @@ local environment files are ignored by `.gitignore`; tests make up their own cre
   counts as paid, those marked to be saved again included. Converting reopens a goal marked completed.
   The ledger is not rewritten, so converting back restores the earlier reading.
 - Its chart shows the amount paid rising toward the target.
+- **Dia do pagamento** (optional, 1 to 31) is the day of the month the installment falls due. With it, lateness
+  no longer follows the 90-day average: the piggy bank is late (**Atrasado**) only when today is past the
+  day and nothing was paid this month; paid by then, or the day not yet reached, it is on track. A passed
+  target date still counts as late. Without a payment day nothing changes.
+  - Edge cases: a day the month lacks (31 in November) falls on the month's last day. Any payment (spend, or
+    spend marked to be saved again) dated in the calendar month counts, whatever its size, since the size of
+    an installment is not recorded; a payment made in an earlier month, early or not, does not. A paid-off,
+    marked-paid or archived debt is never late. An installment due before the day was set (including a piggy
+    bank made or converted after its day this month) is not judged: the next one is. Changing the day
+    restarts that grace. The day is dropped if the objective goes back to saving, and edits are logged in
+    the history. Stored in `piggies.payment_day` and `payment_day_from` (database version 4).
 
 ## Monthly plan
 

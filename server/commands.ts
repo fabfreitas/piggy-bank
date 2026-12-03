@@ -113,7 +113,23 @@ function piggyFields(ctx: Context, p: Payload, currency: Currency, previous?: Ro
   const planRaw = typeof p.monthlyPlan === 'string' ? p.monthlyPlan.trim() : '';
   const monthlyPlan = p.monthlyPlan === undefined ? previousPlan
     : planRaw ? input.amount(p, 'monthlyPlan', 'a contribuição mensal', currency, { positive: true }) : null;
+  // Only a debt in installments has a payment day. Left out of a request it stays; sent empty it is removed.
+  const dayRaw = typeof p.paymentDay === 'string' || typeof p.paymentDay === 'number' ? String(p.paymentDay).trim() : '';
+  const previousDay: number | null = previous?.payment_day ?? null;
+  let paymentDay: number | null = p.paymentDay === undefined ? previousDay : null;
+  if (p.paymentDay !== undefined && dayRaw) {
+    paymentDay = Number(dayRaw);
+    if (!/^\d{1,2}$/.test(dayRaw) || paymentDay < 1 || paymentDay > 31) {
+      throw invalid('Informe o dia do pagamento, de 1 a 31.', 'paymentDay');
+    }
+  }
+  if (objective !== 'installment') paymentDay = null;
+  // Installments due before the day was set were never agreed to, so they cannot be late.
+  const paymentDayFrom = paymentDay === null ? null
+    : paymentDay === previousDay ? (previous?.payment_day_from ?? null) : localDate(ctx.now);
   return {
+    paymentDay,
+    paymentDayFrom,
     name: input.text(p, 'name', 'o nome', 60),
     description: input.optionalText(p, 'description', 'a descrição', 300),
     icon: input.choice(p, 'icon', 'um ícone', PIGGY_ICONS),
@@ -268,10 +284,10 @@ const handlers: Record<string, Handler> = {
     const id = randomUUID();
     run(ctx.db,
       `INSERT INTO piggies (id, space_id, name, description, icon, category, priority, ownership, owner_id,
-         objective, target_minor, target_date, monthly_plan_minor, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
+         objective, target_minor, target_date, monthly_plan_minor, payment_day, payment_day_from, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
       id, space.id, f.name, f.description, f.icon, f.category, f.priority, ownership, ctx.actor.id,
-      f.objective, f.target, f.targetDate, f.monthlyPlan, ctx.now.toISOString());
+      f.objective, f.target, f.targetDate, f.monthlyPlan, f.paymentDay, f.paymentDayFrom, ctx.now.toISOString());
     const piggy = get(ctx.db, 'SELECT * FROM piggies WHERE id = ?', id)!;
     const changes = ownership === 'shared' ? setAccess(ctx.db, piggy, p.access ?? []) : [];
     append(ctx.db, { ...entry(ctx, space), kind: 'piggy.created', piggyId: id, balanceMinor: 0, changes });
@@ -301,6 +317,7 @@ const handlers: Record<string, Handler> = {
       ownership = next;
     }
     const amountText = (v: number | null) => (v === null ? 'nada' : money(v, space.currency));
+    const dayText = (v: number | null) => (v === null ? 'nenhum' : `dia ${v}`);
     const dateText = (v: string | null) => (v === null ? 'nenhuma' : brDate(v));
     const label = <T extends string>(map: Record<T, string>, key: string) => map[key as T];
     const types = { personal: 'pessoal', shared: 'compartilhado' };
@@ -315,15 +332,17 @@ const handlers: Record<string, Handler> = {
       ['Meta', amountText(piggy.target_minor), amountText(f.target)],
       ['Data da meta', dateText(piggy.target_date), dateText(f.targetDate)],
       ['Contribuição mensal', amountText(piggy.monthly_plan_minor), amountText(f.monthlyPlan)],
+      ['Dia do pagamento', dayText(piggy.payment_day), dayText(f.paymentDay)],
     ];
     const changes = rows.filter(([, a, b]) => a !== b)
       .map(([name, a, b]) => `${name}: de ${a || 'vazio'} para ${b || 'vazio'}`);
     if (changes.length === 0) return;
     run(ctx.db,
       `UPDATE piggies SET name = ?, description = ?, icon = ?, category = ?, priority = ?, ownership = ?,
-         objective = ?, target_minor = ?, target_date = ?, monthly_plan_minor = ? WHERE id = ?`,
+         objective = ?, target_minor = ?, target_date = ?, monthly_plan_minor = ?,
+         payment_day = ?, payment_day_from = ? WHERE id = ?`,
       f.name, f.description, f.icon, f.category, f.priority, ownership, f.objective, f.target, f.targetDate, f.monthlyPlan,
-      piggy.id);
+      f.paymentDay, f.paymentDayFrom, piggy.id);
     if (ownership === 'shared' && piggy.ownership === 'personal') {
       changes.push(...setAccess(ctx.db, { ...piggy, ownership }, []));
     }

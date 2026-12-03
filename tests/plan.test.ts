@@ -137,7 +137,7 @@ test('a database from the earlier version is copied aside and brought up to date
   first.close();
 
   const db = openDatabase(path);
-  assert.equal(get(db, 'PRAGMA user_version')!.user_version, 3);
+  assert.equal(get(db, 'PRAGMA user_version')!.user_version, 4);
   assert.equal(get(db, `SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'ledger'`)!.n, 0);
   assert.deepEqual(all(db, 'SELECT DISTINCT locale FROM users').map((r) => r.locale), ['pt-BR']);
   assert.deepEqual(all(db, `SELECT DISTINCT name FROM spaces WHERE kind = 'personal'`).map((r) => r.name), ['Pessoal']);
@@ -145,7 +145,7 @@ test('a database from the earlier version is copied aside and brought up to date
   assert.deepEqual(all(db, 'SELECT DISTINCT objective FROM piggies').map((r) => r.objective), ['savings']);
   db.close();
 
-  const backup = `${path}.antes-da-versao-3.bak`;
+  const backup = `${path}.antes-da-versao-4.bak`;
   assert.ok(existsSync(backup));
   const copy = new DatabaseSync(backup, { readOnly: true });
   assert.equal(copy.prepare('SELECT DISTINCT locale FROM users').get()!.locale, 'en-IE');

@@ -10,7 +10,7 @@ import { useApp, useFormat } from '../lib/app.tsx';
 import { useMask } from '../lib/privacy.ts';
 import { Link } from '../lib/router.tsx';
 import {
-  AvatarStack, CompletedBadge, Glyph, PaceBadge, PaceNote, PIGGY_GLYPHS, Ticks,
+  AvatarStack, CompletedBadge, Glyph, PaceBadge, PaceNote, paymentText, PIGGY_GLYPHS, Ticks,
 } from './ui.tsx';
 
 /**
@@ -83,6 +83,9 @@ export function PiggyCard({ piggy, heading: Heading = 'h3' }: { piggy: Piggy; he
         <p>{piggy.targetDate ? `Até ${date(piggy.targetDate)}` : 'Sem data da meta'}</p>
         {shared && <AvatarStack names={piggy.members.map((m) => m.name)} />}
       </div>
+      {piggy.goal.payment && (
+        <p className="muted small">{paymentText(piggy.goal.payment)}</p>
+      )}
       {!paying && piggy.goal.spentMinor > 0 && <p className="muted small">{money(piggy.goal.spentMinor)} gasto nesta meta</p>}
 
       {/* one figure at a time: what this month lacks takes the place of the monthly pace */}

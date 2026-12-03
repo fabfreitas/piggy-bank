@@ -545,6 +545,7 @@ function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
     name: next?.name ?? piggy?.name ?? '', description: base?.description ?? '', icon: base?.icon ?? 'piggy-bank',
     category: base?.category ?? 'general', priority: base?.priority ?? 'medium', ownership: initialOwnership,
     objective: base?.objective ?? 'savings',
+    paymentDay: base?.paymentDay ? String(base.paymentDay) : '',
     target: amountText(base?.targetMinor), targetDate: (next ? next.targetDate : piggy?.targetDate) ?? '',
     monthlyPlan: amountText(base?.plan.monthlyMinor), initialAmount: '',
     access: copyOf?.ownership === 'shared'
@@ -615,6 +616,10 @@ function PiggyDialog({ close, piggy, copyOf, ownership }: Close & {
           <AmountInput name="target" label={paying ? 'Meta: total a quitar' : 'Meta (opcional)'} currency={currency} />
           <Input name="targetDate" label="Data da meta (opcional)" type="date" />
         </div>
+        {paying && (
+          <Input name="paymentDay" label="Dia do pagamento (opcional)" type="number" inputMode="numeric" min={1} max={31}
+            hint="Dia do mês em que a parcela vence. Sem pagar até esse dia, o cofrinho aparece como atrasado; em meses mais curtos vale o último dia." />
+        )}
         {piggy && form.values.objective !== piggy.objective && (
           <ObjectiveChange piggy={piggy} target={form.values.target ? amountOrNull(form.values.target, currency) : null} />
         )}

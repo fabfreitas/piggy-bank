@@ -5,7 +5,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { Goal } from '../../shared/goal.ts';
+import { monthName } from '../../shared/date.ts';
+import type { Goal, Payment } from '../../shared/goal.ts';
 import { percentOf, percentText } from '../../shared/money.ts';
 import type { Objective, Ownership, PiggyIcon, SourceType } from '../../shared/types.ts';
 import { useFormat } from '../lib/app.tsx';
@@ -178,10 +179,19 @@ export function PaceBadge({ goal }: { goal: Goal }) {
   return null;
 }
 
+/** Where this month's installment stands: due, paid, or late. */
+export function paymentText(payment: Payment): string {
+  const parcel = `Parcela de ${monthName(payment.dueOn)}`;
+  const day = Number(payment.dueOn.slice(8));
+  if (payment.paid) return `${parcel} paga`;
+  return payment.late ? `${parcel} venceu dia ${day} e não foi paga` : `${parcel} vence dia ${day}`;
+}
+
 /** What a goal asks for each month, in a few words. */
 export function PaceNote({ goal }: { goal: Goal }) {
   const { money } = useFormat();
   if (goal.overdue) return <span className="muted small">A data da meta passou</span>;
+  if (goal.payment) return <span className="muted small">{paymentText(goal.payment)}</span>;
   if (goal.monthlyNeededMinor === null) return null;
   // The short goal row gives the first words their own line, and the amount stays with its unit.
   return <span className="muted small"><span className="pace-lead">Precisa de </span>{money(goal.monthlyNeededMinor)} por{'\u00a0'}mês</span>;

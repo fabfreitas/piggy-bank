@@ -1,7 +1,7 @@
 import { percentText, sum } from '../../shared/money.ts';
 import { CATEGORIES, SOURCE_TYPES, type Category, type SourceType } from '../../shared/types.ts';
 import { BarList, MonthlyChange, TrendChart } from '../components/charts.tsx';
-import { CompletedBadge, PaceBadge, PageHeader, Panel } from '../components/ui.tsx';
+import { CompletedBadge, PaceBadge, PageHeader, Panel, paymentText } from '../components/ui.tsx';
 import { useApp, useFormat } from '../lib/app.tsx';
 import { Link } from '../lib/router.tsx';
 
@@ -78,6 +78,7 @@ export function Reports() {
                           {paying && <span className="muted small">Pagamento parcelado</span>}
                           {g.pace === 'new' && <span className="muted small">Recente demais para avaliar</span>}
                           {g.overdue && <span className="muted small">A data da meta passou</span>}
+                          {g.payment && <span className="muted small">{paymentText(g.payment)}</span>}
                         </div>
                       </td>
                       <td data-label="Data da meta">{p.targetDate ? date(p.targetDate) : <span className="muted">Sem data</span>}</td>
