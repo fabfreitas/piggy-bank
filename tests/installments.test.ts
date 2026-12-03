@@ -6,6 +6,7 @@ import test from 'node:test';
 import { all, get, openDatabase } from '../server/db.ts';
 import { AppError } from '../server/errors.ts';
 import { seed } from '../server/seed.ts';
+import { goalStatus, type GoalInput } from '../shared/goal.ts';
 import { paidHistory } from '../shared/history.ts';
 import { SOURCE_ALREADY_UPDATED } from '../shared/types.ts';
 import { NOW, world } from './helpers.ts';
@@ -251,9 +252,112 @@ test('a database without objectives gets them, keeping a copy', (t) => {
   first.close();
 
   const db = openDatabase(path);
-  assert.equal(get(db, 'PRAGMA user_version')!.user_version, 3);
+  assert.equal(get(db, 'PRAGMA user_version')!.user_version, 4);
   assert.deepEqual(all(db, 'SELECT DISTINCT objective FROM piggies').map((r) => r.objective), ['savings']);
   assert.equal(get(db, 'SELECT COUNT(*) AS n FROM ledger')!.n, ledger);
   db.close();
-  assert.ok(existsSync(`${path}.antes-da-versao-3.bak`));
+  assert.ok(existsSync(`${path}.antes-da-versao-4.bak`));
+});
+
+// ---- payment day ----
+
+const payInput = (more: Partial<GoalInput> = {}): GoalInput => ({
+  objective: 'installment', targetMinor: 600_000, targetDate: '2027-11-15', active: true, balanceMinor: 0, spentMinor: 0,
+  recentMinor: 0, markedComplete: false, paymentDay: 10, paymentDayFrom: null, paidThisMonth: false,
+  startedOn: '2026-01-01', today: '2026-11-26', ...more,
+});
+
+test('with a payment day, an unpaid month is late only once the day has passed', () => {
+  const late = goalStatus(payInput());
+  assert.equal(late.pace, 'behind');
+  assert.deepEqual(late.payment, { day: 10, dueOn: '2026-11-10', paid: false, late: true });
+  // The day itself is still in time, and so is a day yet to come.
+  assert.equal(goalStatus(payInput({ today: '2026-11-10' })).pace, 'on-track');
+  assert.equal(goalStatus(payInput({ paymentDay: 28 })).pace, 'on-track');
+  // Paid this month, whenever: nothing is late, whatever the 90-day average says.
+  const paid = goalStatus(payInput({ paidThisMonth: true }));
+  assert.deepEqual([paid.pace, paid.payment!.late], ['on-track', false]);
+});
+
+test('without a payment day the pace still follows the recent average', () => {
+  const g = goalStatus(payInput({ paymentDay: null }));
+  assert.equal(g.payment, null);
+  assert.equal(g.pace, 'behind');
+  assert.equal(goalStatus(payInput({ paymentDay: null, recentMinor: 600_000 })).pace, 'on-track');
+});
+
+test('a payment day in a short month falls on its last day', () => {
+  assert.equal(goalStatus(payInput({ paymentDay: 31, today: '2027-02-27' })).payment!.dueOn, '2027-02-28');
+  assert.equal(goalStatus(payInput({ paymentDay: 31, today: '2027-02-27' })).pace, 'on-track');
+  assert.equal(goalStatus(payInput({ paymentDay: 31, today: '2028-02-29' })).payment!.dueOn, '2028-02-29');
+  assert.equal(goalStatus(payInput({ paymentDay: 31, today: '2026-11-30' })).pace, 'on-track');
+});
+
+test('an installment due before the day was set is not judged', () => {
+  assert.equal(goalStatus(payInput({ paymentDayFrom: '2026-11-20' })).pace, 'on-track');
+  assert.equal(goalStatus(payInput({ paymentDayFrom: '2026-11-09' })).pace, 'behind');
+});
+
+test('a paid-off, archived or marked debt has no installment to be late on', () => {
+  for (const more of [{ spentMinor: 600_000 }, { markedComplete: true }, { active: false }]) {
+    const g = goalStatus(payInput(more));
+    assert.deepEqual([g.pace, g.payment], [null, null]);
+  }
+});
+
+test('a payment day works without a target date, and a past target date still means behind', () => {
+  assert.equal(goalStatus(payInput({ targetDate: null, paidThisMonth: true })).pace, 'on-track');
+  assert.equal(goalStatus(payInput({ targetDate: '2026-11-01', paidThisMonth: true })).pace, 'behind');
+});
+
+test('a payment day is asked for, validated, remembered and kept only for installments', () => {
+  const { w, id, piggy, edit: change, pay, add } = loan({ paymentDay: '10' });
+  const edit = (c: Record<string, unknown>) => change({ target: '6000', ...c });
+  assert.equal(piggy().paymentDay, 10);
+  // Today is the 26th and the day was set today: this month's installment is not late yet.
+  assert.deepEqual([piggy().goal.pace, piggy().goal.payment!.late], ['on-track', false]);
+  for (const bad of ['0', '32', '1.5', 'dez', '-1']) assert.throws(() => edit({ paymentDay: bad }), refused('invalid', 'paymentDay'));
+  edit({ paymentDay: '15' });
+  assert.equal(piggy().paymentDay, 15);
+  assert.ok(w.snap().ledger.some((e) => e.piggyId === id && e.changes.some((c) => c.includes('Dia do pagamento: de dia 10 para dia 15'))));
+  // Left out, it stays; sent empty, it goes.
+  edit({});
+  assert.equal(piggy().paymentDay, 15);
+  edit({ paymentDay: '' });
+  assert.equal(piggy().paymentDay, null);
+  assert.equal(piggy().goal.payment, null);
+  edit({ paymentDay: '5' });
+  // Paying counts, and becoming savings again drops the day.
+  add('500');
+  pay('500');
+  assert.equal(piggy().goal.payment!.paid, true);
+  edit({ objective: 'savings' });
+  assert.equal(piggy().paymentDay, null);
+});
+
+test('a debt that has a payment day past due turns late until something is paid', () => {
+  const { w, id } = loan();
+  // Back-date the day the payment day was set, as if it had been agreed long ago.
+  w.act(w.owner, 'piggy.update', { piggyId: id, ...BASE, objective: 'installment', target: '6000', paymentDay: '10' });
+  w.db.prepare('UPDATE piggies SET payment_day_from = ? WHERE id = ?').run('2026-01-01', id);
+  const now = () => w.snap().piggies.find((p) => p.id === id)!.goal;
+  assert.equal(now().pace, 'behind');
+  w.act(w.owner, 'piggy.allocate', { piggyId: id, amount: '100' });
+  w.act(w.owner, 'piggy.spend', { piggyId: id, sourceId: w.source('Carteira de investimentos'), amount: '100', note: 'Parcela' });
+  assert.equal(now().pace, 'on-track');
+});
+
+test('the database gains the payment day columns when upgraded from version 3', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'piggy-'));
+  try {
+    const path = join(dir, 'old.db');
+    const db = openDatabase(path);
+    seed(db, NOW);
+    db.exec('ALTER TABLE piggies DROP COLUMN payment_day; ALTER TABLE piggies DROP COLUMN payment_day_from; PRAGMA user_version = 3');
+    db.close();
+    const upgraded = openDatabase(path);
+    assert.deepEqual(Object.keys(get(upgraded, 'SELECT payment_day, payment_day_from FROM piggies LIMIT 1')!), ['payment_day', 'payment_day_from']);
+    assert.ok(existsSync(`${path}.antes-da-versao-4.bak`));
+    upgraded.close();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

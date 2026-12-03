@@ -112,6 +112,8 @@ export interface Piggy {
   objective: Objective;
   targetMinor: number | null;
   targetDate: string | null;
+  /** Day of the month an installment falls due; only for a debt paid in installments. */
+  paymentDay: number | null;
   status: Status;
   createdAt: string;
   lastActivityAt: string;

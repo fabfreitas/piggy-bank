@@ -56,6 +56,8 @@ CREATE TABLE IF NOT EXISTS piggies (
   target_date TEXT,
   monthly_plan_minor INTEGER CHECK (monthly_plan_minor IS NULL OR monthly_plan_minor > 0),
   objective TEXT NOT NULL DEFAULT 'savings' CHECK (objective IN ('savings','installment')),
+  payment_day INTEGER CHECK (payment_day IS NULL OR payment_day BETWEEN 1 AND 31),
+  payment_day_from TEXT,
   status TEXT NOT NULL CHECK (status IN ('active','archived')),
   created_at TEXT NOT NULL
 ) STRICT;
@@ -139,7 +141,7 @@ CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'audit entries cannot be deleted'); END;
 `;
 
-const VERSION = 3;
+const VERSION = 4;
 
 /** Brings a database made by an earlier version up to date, after copying it aside. */
 function migrate(db: DB, path: string): void {
@@ -163,6 +165,9 @@ function migrate(db: DB, path: string): void {
     if (version < 2) db.exec('DROP TRIGGER IF EXISTS ledger_no_update; DROP TRIGGER IF EXISTS ledger_no_delete');
     // Version 3: piggy banks that pay something off in installments.
     addColumn('objective', "TEXT NOT NULL DEFAULT 'savings' CHECK (objective IN ('savings','installment'))");
+    // Version 4: the day of the month an installment falls due.
+    addColumn('payment_day', 'INTEGER CHECK (payment_day IS NULL OR payment_day BETWEEN 1 AND 31)');
+    addColumn('payment_day_from', 'TEXT');
     db.exec(`PRAGMA user_version = ${VERSION}`);
   });
 }

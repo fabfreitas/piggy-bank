@@ -9,7 +9,7 @@ import { ActionButton } from '../components/actions.tsx';
 import { Activity } from '../components/cards.tsx';
 import { StepChart } from '../components/charts.tsx';
 import {
-  Avatar, CompletedBadge, Empty, Glyph, OwnershipBadge, PaceBadge, PageHeader, Panel, PIGGY_GLYPHS, Progress,
+  Avatar, CompletedBadge, Empty, Glyph, OwnershipBadge, PaceBadge, PageHeader, Panel, paymentText, PIGGY_GLYPHS, Progress,
 } from '../components/ui.tsx';
 import { useApp, useFormat } from '../lib/app.tsx';
 import { useMask } from '../lib/privacy.ts';
@@ -63,6 +63,7 @@ export function PiggyDetail({ id }: { id: string }) {
     ['Criado em', date(piggy.createdAt)],
     ['Criado por', piggy.ownerName],
     ['Data da meta', piggy.targetDate ? date(piggy.targetDate) : 'Sem data'],
+    ...(paying ? [['Dia do pagamento', piggy.paymentDay === null ? 'Não definido' : `Dia ${piggy.paymentDay}`] as [string, string]] : []),
     ['Contribuição mensal', plan.monthlyMinor === null ? 'Não definida' : money(plan.monthlyMinor)],
   ];
   if (goal.spentMinor > 0) facts.push([paying ? 'Total pago' : 'Gasto nesta meta', money(goal.spentMinor)]);
@@ -113,7 +114,8 @@ export function PiggyDetail({ id }: { id: string }) {
                 <p className="muted">
                   {goal.overdue && 'A data da meta já passou. '}
                   {goal.monthlyNeededMinor !== null && `Para quitar no prazo são ${money(goal.monthlyNeededMinor)} por mês. `}
-                  {goal.pace && goal.pace !== 'new' && `Média recente paga: ${money(goal.recentMonthlyMinor)} por mês. `}
+                  {goal.payment && `${paymentText(goal.payment)}. `}
+                  {!goal.payment && goal.pace && goal.pace !== 'new' && `Média recente paga: ${money(goal.recentMonthlyMinor)} por mês. `}
                   {contribute && piggy.balanceMinor === 0 && 'Adicione dinheiro para registrar o próximo pagamento.'}
                 </p>
               )}

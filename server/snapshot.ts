@@ -70,6 +70,7 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
   const recent = new Map<string, number>();
   const marked = new Set<string>();
   const addedThisMonth = new Map<string, number>();
+  const paidThisMonth = new Set<string>();
   const month = today.slice(0, 7);
   const recentFrom = addDays(today, -RECENT_DAYS);
   const bump = (map: Map<string, number>, id: string, delta: number) => map.set(id, (map.get(id) ?? 0) + delta);
@@ -94,6 +95,7 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
       move(r.piggy_id, -r.amount_minor, toSaveAgain ? -r.amount_minor : 0, r.amount_minor);
       // Every spend is an installment paid, those once marked to be saved again included.
       if (!toSaveAgain || inInstallments.has(r.piggy_id)) bump(spent, r.piggy_id, r.amount_minor);
+      if (r.effective_date.startsWith(month)) paidThisMonth.add(r.piggy_id);
     }
     if (r.kind === 'piggy.transfer') {
       move(r.piggy_id, -r.amount_minor);
@@ -127,6 +129,9 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
       spentMinor: spent.get(p.id) ?? 0,
       recentMinor: recent.get(p.id) ?? 0,
       markedComplete: marked.has(p.id),
+      paymentDay: p.payment_day,
+      paymentDayFrom: p.payment_day_from,
+      paidThisMonth: paidThisMonth.has(p.id),
       startedOn: movedOn < createdOn ? movedOn : createdOn,
       today,
     });
@@ -143,6 +148,7 @@ export function buildSnapshot(db: DB, userId: string, spaceId: string, now = new
       objective: p.objective,
       targetMinor: p.target_minor,
       targetDate: p.target_date,
+      paymentDay: p.payment_day,
       status: p.status,
       createdAt: p.created_at,
       lastActivityAt: lastActivity.get(p.id) ?? p.created_at,
