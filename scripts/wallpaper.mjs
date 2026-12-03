@@ -91,6 +91,7 @@ const LIGHT = {
   lip: [[0, '#9ee3ee'], [0.5, '#49b6cd'], [1, '#c4eef3']],
   disc: [[0, '#ffc13d'], [0.45, '#fa9a10'], [1, '#c95f06']],
   core: [[0, '#ffa81c'], [1, '#e06c05']],
+  backing: [[0, '#1a8aa8'], [0.5, '#2a97b3'], [1, '#5eb8cd']],
   rim: '#d8fbff', warmRim: '#ffe6a6', shadow: '#05384a',
 };
 const DARK = {
@@ -101,6 +102,7 @@ const DARK = {
   lip: [[0, '#3c98ab'], [0.5, '#146278'], [1, '#4aa5b6']],
   disc: [[0, '#d98f1c'], [0.45, '#b85f08'], [1, '#5e2a03']],
   core: [[0, '#cd7a0c'], [1, '#7d3a03']],
+  backing: [[0, '#0a4a5e'], [0.5, '#0c5469'], [1, '#146178']],
   rim: '#8fe6f5', warmRim: '#ffc96b', shadow: '#00080b',
 };
 
@@ -109,6 +111,9 @@ function layers(p) {
     at: field(outline(points)), colour: ramp(from, to, colours), ...options,
   });
   return [
+    // a backing of teal glass under everything, so that no bare ground shows below the ribbons
+    shape([[-400, -400], [2800, -400], [2800, 2050], [-400, 2050]],
+      p.backing, [0, 600], [2300, 1650], { bevel: 150, rim: p.rim, glow: 0, shadow: 0 }),
     // the broad sheet of teal glass that fills the upper left
     shape([[-300, -300], [1200, -340], [2700, -260], [2660, 250], [2330, 560], [1880, 900], [1500, 1010], [900, 1120], [330, 1230], [-300, 1330]],
       p.sheet, [0, 0], [2300, 800], { bevel: 150, rim: p.rim, glow: 0.85, shadow: 0.2 }),

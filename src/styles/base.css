@@ -5,7 +5,7 @@
   private; green, amber and red are for state.
 */
 :root {
-  --bg: #c2cdcd;
+  --bg: #b7e7ed;
   --surface: rgb(18 40 50 / .07);
   --card: rgb(255 255 255 / .9);
   --card-fill: linear-gradient(165deg, rgb(255 255 255 / .95), rgb(255 255 255 / .86));
@@ -50,6 +50,7 @@
   --on-glass: #ffffff;
   --sky: url('/wallpaper-light.webp');
   --sky-shade: rgb(2 46 64 / .3);
+  --sky-base: #3aa3bd;
 
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
   --r-sm: 14px; --r-md: 18px; --r-lg: 24px;
@@ -106,6 +107,7 @@
   --glass-edge: rgb(255 255 255 / .22);
   --sky: url('/wallpaper-dark.webp');
   --sky-shade: rgb(0 14 20 / .18);
+  --sky-base: #0b4d61;
   --lift: inset 0 1px 0 rgb(255 255 255 / .08), 0 18px 40px -26px rgb(0 0 0 / .75);
 }
 
