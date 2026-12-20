@@ -18,3 +18,6 @@ contas-demonstracao.txt
 
 # Impeccable agents, reinstalled with `npx impeccable install`
 .claude/agents/impeccable-*.md
+
+# macOS
+.DS_Store
