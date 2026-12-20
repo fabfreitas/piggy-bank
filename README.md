@@ -263,3 +263,11 @@ of the day or an expiry show up within about 20 seconds.
   complete the first-run setup before it is reachable, and back up the `data` folder.
 
 Settings: `PORT`, `HOST`, `PIGGY_DB` (database file path), `SECURE_COOKIE`. `npm run dev` expects port 8787.
+
+## License
+
+Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). You may read, run and modify the code
+for any noncommercial purpose. This is not an open source license.
+
+Using this code, or any part of it, in a commercial tool or product requires a separate commercial license, with
+royalties paid to the author. To ask for one, open an issue or contact [@fabfreitas](https://github.com/fabfreitas).
